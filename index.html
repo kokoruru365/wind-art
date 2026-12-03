@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>처음 숨 쉰 날의 바람</title>
+<!-- 아이패드 홈 화면 앱: 주소창 없이 전체 화면 -->
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="숨 쉰 날의 바람">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;color:#f2f2f0;overflow:hidden;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none;position:fixed;inset:0}
+  .standalone #save{display:none}
+  canvas{position:fixed;inset:0;display:block}
+  #fx{touch-action:none}
+  .serif{font-family:"AppleMyungjo","Noto Serif KR","Nanum Myeongjo",serif;font-weight:400}
+  .mono{font-family:"SF Mono",ui-monospace,Menlo,monospace;letter-spacing:.16em}
+  .hidden{display:none!important}
+  .layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 28px;transition:opacity .7s}
+  .fade{opacity:0;pointer-events:none}
+  h1{font-size:clamp(26px,4.4vw,44px);line-height:1.4}
+  h2{font-size:clamp(21px,3.4vw,34px);line-height:1.55}
+  .sub{font-size:clamp(15px,1.7vw,18px);line-height:1.8;color:#c4c4c4;margin-top:18px}
+  .lab{font-size:12px;color:#8a8a8a;margin-bottom:26px}
+  button{font:inherit;cursor:pointer}
+  .btn{margin-top:44px;background:#f2f2f0;color:#111;border:0;padding:17px 52px;font-family:"SF Mono",ui-monospace,Menlo,monospace;letter-spacing:.2em;font-size:13px}
+  .ghost{background:transparent;color:#f2f2f0;border:1px solid #555}
+  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:40px}
+  .row .btn{margin-top:0}
+  input.line{background:transparent;border:0;border-bottom:1px solid #555;color:#f2f2f0;text-align:center;font-size:clamp(26px,4vw,40px);padding:8px 4px;outline:none;width:min(320px,70vw)}
+  input.line:focus{border-color:#f2f2f0}
+  .ymd{display:flex;align-items:flex-end;gap:10px;justify-content:center}
+  .ymd input{width:auto}#by{width:4.4ch}#bm,#bd{width:2.8ch}
+  .ymd span{color:#8a8a8a;font-size:18px;padding-bottom:12px}
+  .cities{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:560px;margin-top:30px;width:100%}
+  .cities button{background:transparent;border:1px solid #3a3a3a;color:#f2f2f0;padding:14px 4px;font-size:15px}
+  .cities button:hover{border-color:#f2f2f0}
+  .keypad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center;margin-top:30px}
+  .keypad button{height:58px;background:transparent;border:1px solid #3a3a3a;color:#f2f2f0;font-size:22px;font-family:inherit;cursor:pointer;touch-action:manipulation}
+  .keypad button:active{background:#f2f2f0;color:#000}
+  .keypad .del{font-size:18px;color:#aaa}
+  input.line.cur{border-color:#f2f2f0}
+  input.line{caret-color:transparent}
+  .hint{font-size:15px;color:#a8a8a8;margin-top:16px;line-height:1.7}
+  .err{color:#e8a08a}
+  #corner{position:fixed;left:24px;bottom:22px;font-size:12px;color:#8a8a8a}
+  #cornerR{position:fixed;right:24px;bottom:22px;font-size:12px;color:#8a8a8a;text-align:right}
+  #topL{position:fixed;left:24px;top:20px;font-size:12px;color:#bdbdbd}
+  #back{position:fixed;left:14px;top:12px;width:44px;height:44px;background:none;border:0;color:#bdbdbd;font-size:26px;z-index:3}
+  #end img{max-height:72vh;max-width:88vw;border:1px solid #333}
+  /* 괘의 그림 (판매): 카드 오른쪽, 세로 화면에서는 아래 */
+  .endrow{display:flex;align-items:center;justify-content:center;gap:4vw}
+  #end #result.withArt{max-width:46vw}
+  #art{width:min(380px,34vw);display:flex;flex-direction:column;align-items:center}
+  #art .lab{margin-bottom:14px}
+  #end #artImg{width:100%;max-height:44vh;max-width:none;object-fit:contain;border:0}
+  #artT{font-size:clamp(20px,2.4vw,28px);margin-top:18px;line-height:1.4}
+  #artS{font-size:12px;color:#8a8a8a;margin-top:8px;letter-spacing:.06em}
+  #artP{font-size:clamp(17px,2vw,22px);color:#e6e6e4;margin-top:10px}
+  #art .btn{margin-top:22px}
+  @media (orientation:portrait){.endrow{flex-direction:column;gap:22px}#end #result.withArt{max-height:40vh;max-width:88vw}#art{width:min(420px,80vw)}#end #artImg{max-height:26vh}}
+  #buyQ{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;text-align:center}
+  #buyQ .qbox{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px}
+  #qrC{position:static;width:min(340px,70vw);height:auto;image-rendering:pixelated}
+  #buyM{font-size:clamp(19px,2.4vw,26px);margin-top:12px}
+  #lang{position:fixed;right:112px;top:14px;background:none;border:1px solid #333;color:#8a8a8a;font-size:11px;padding:6px 10px;z-index:3;cursor:pointer}
+  #snd{position:fixed;right:18px;top:14px;background:none;border:1px solid #333;color:#8a8a8a;font-size:11px;padding:6px 10px;z-index:3}
+  @media (max-width:640px){.cities{grid-template-columns:repeat(3,1fr)}#corner,#cornerR,#topL{font-size:10px}}
+  #map{position:relative!important;inset:auto!important;display:block;margin:4px auto 0;touch-action:none;cursor:crosshair;z-index:1}
+  .maprow .btn{margin:0}
+  .maprow{display:flex;align-items:center;justify-content:center;gap:18px;min-height:52px;margin-top:6px}
+  #mapL{font-size:clamp(18px,2.2vw,24px);color:#f2f2f0;min-width:6em;text-align:right}
+  #placeQ{background:rgba(0,0,0,.45)!important;caret-color:#f2f2f0;-webkit-user-select:text;user-select:text;width:min(420px,80vw)}
+  .plist{width:min(480px,86vw);margin:22px auto 0;text-align:left}
+  .plist button{display:flex;align-items:baseline;gap:12px;width:100%;background:rgba(0,0,0,.62);border:0;border-bottom:1px solid #2a2a2a;color:#f2f2f0;padding:15px 4px;font-family:"AppleMyungjo","Noto Serif KR","Nanum Myeongjo",serif;font-size:23px;text-align:left;cursor:pointer}
+  .plist button:first-child{border-top:1px solid #2a2a2a}.plist button:active{background:#151515}
+  .plist .rg{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px;color:#8a8a8a}
+  .plist small{margin-left:auto;font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;color:#6e6e6e;letter-spacing:.04em}
+  .plist .none{color:#8a8a8a;font-size:15px;padding:14px 4px}
+  .link{margin-top:24px;background:none;border:0;color:#9a9a9a;font-size:12px;letter-spacing:.14em;text-decoration:underline;text-underline-offset:6px;cursor:pointer}
+  /* 질문 하나씩: 위에 작은 질문, 가운데 돌리는 선택, 아래 안내 한 줄과 넓은 버튼 */
+  #ask section{width:min(560px,92vw);display:flex;flex-direction:column;align-items:center}
+  .hide{display:none!important}
+  .lab.q{font-size:12px;letter-spacing:.24em;color:#c4c4c4;margin-bottom:40px}
+  #mapT{display:none}
+  .drums{position:relative;display:flex;justify-content:center;gap:4px;height:230px;width:min(470px,90vw)}
+  .drums::before{content:"";position:absolute;left:0;right:0;top:50%;height:46px;margin-top:-23px;background:rgba(40,40,40,.85);border-radius:9px}
+  .drum{position:relative;z-index:1;flex:1;height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;
+    -webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent)}
+  .drum::-webkit-scrollbar{display:none}
+  .drum .pad{height:92px}
+  .drum .di{height:46px;line-height:46px;scroll-snap-align:center;font-family:"AppleMyungjo","Noto Serif KR","Nanum Myeongjo",serif;font-size:21px;color:#707070;text-align:center;cursor:pointer;white-space:nowrap}
+  .drum .di.on{color:#f2f2f0;font-size:25px}
+  #dY{flex:1.15}#dM{flex:1.15}#dD{flex:.8}#drumT .drum{flex:none;width:240px}
+  .bottom{margin-top:46px;display:flex;flex-direction:column;align-items:center}
+  .note{font-size:13px;color:#9a9a9a;line-height:1.75;max-width:27em;text-align:center}
+  .btn.wide{width:min(440px,88vw);margin-top:16px}
+  .qwrap{position:relative;display:inline-block}
+  .xbtn{position:absolute;right:-6px;top:50%;margin-top:-15px;width:30px;height:30px;border-radius:50%;border:0;background:#cfcfcf;color:#111;font-size:18px;line-height:30px;cursor:pointer;display:none}
+  .qwrap.has .xbtn{display:block}
+  .plist button{display:block!important;text-align:center!important;padding:13px 4px!important;font-size:21px!important}
+  .plist button>span:first-child{display:block;margin-bottom:3px}
+  .plist .rg{font-size:13px!important}.plist small{margin-left:0!important}.plist small::before{content:"  ·  ";color:#555}
+  /* 태어난 곳: 왼쪽 이름 찾기, 오른쪽 점 지도 (좁은 화면은 지도 위, 찾기 아래) */
+  #ask section.city{width:min(1180px,96vw)}
+  #ask section.city .lab.q{margin-bottom:22px}
+  .cityrow{display:flex;gap:36px;align-items:flex-start;justify-content:center;width:100%}
+  #mapToggle{display:none!important}
+  #map{margin:0 auto;cursor:pointer}
+  @media (min-width:900px){#findWrap{width:min(400px,36vw);padding-top:18px}#findWrap #placeQ{width:min(380px,34vw)}#findWrap .plist{width:100%}}
+  @media (max-width:899px){.cityrow{flex-direction:column-reverse;align-items:center;gap:10px}}
+  /* 첫 화면: 글은 한 줄씩 (원래 글은 숨겨 두고, 그 글을 한 줄씩 꺼내 보여 줌) */
+  #idle h1,#idle .sub,#idle .poem{display:none}
+  #idleLine{min-height:3em;display:flex;align-items:center;justify-content:center;max-width:22em;line-height:1.5;font-size:clamp(20px,3vw,32px);color:#e6e6e4;opacity:0;transition:opacity .8s ease}
+  #idleLine.big{font-size:clamp(28px,4.6vw,48px);color:#f2f2f0}
+  #idleLine.small{font-size:clamp(16px,2vw,22px);color:#bdbdbd}
+  .poem{margin-top:22px;font-size:clamp(14px,1.5vw,17px);line-height:1.9;color:#bdbdbd;max-width:30em;margin-left:auto;margin-right:auto}
+</style></head>
+<body>
+<canvas id="trail"></canvas><canvas id="fx"></canvas>
+<div id="topL" class="mono"></div><div id="corner" class="mono"></div><div id="cornerR" class="mono"></div>
+<button id="snd" class="mono">소리 켜짐</button>
+<button id="lang" class="mono">EN</button>
+<button id="back" class="hidden" aria-label="뒤로">‹</button>
+
+<div class="layer" id="idle">
+  <h1 class="serif">처음 숨 쉰 날의 바람</h1>
+  <p class="sub">화면을 누르거나, 화면 앞에서 숨을 내쉬면 시작됩니다</p>
+  <p class="poem serif">바람은 그날 하늘이 쉰 숨. 지금 당신의 숨이 그 위에 괘를 새깁니다.</p>
+  <div id="idleLine" class="serif"></div>
+</div>
+
+<div class="layer hidden fade" id="ask">
+  <section data-s="name"><div class="lab mono">이름</div><input id="name" class="line serif" maxlength="10" placeholder="이름" autocomplete="off"><p class="hint">비워 두어도 괜찮아요</p><button class="btn" data-next>다음</button></section>
+  <section data-s="date" class="hidden"><div class="lab mono q">언제 태어났나요?</div>
+    <div class="hide"><input id="by"><input id="bm"><input id="bd"><div id="keypad"></div></div>
+    <div class="drums" id="drumD"><div class="drum" id="dY"></div><div class="drum" id="dM"></div><div class="drum" id="dD"></div></div>
+    <p class="hint" id="dHint"></p>
+    <div class="bottom"><p class="note" id="dNote">이 날짜와 태어난 곳으로 그날의 바람 기록을 불러옵니다. 아무것도 저장하지 않아요.</p><button class="btn wide" id="dateGo">다음</button></div></section>
+  <section data-s="time" class="hidden"><div class="lab mono q">몇 시에 태어났나요?</div>
+    <div class="drums" id="drumT"><div class="drum" id="dH"></div></div>
+    <div class="bottom"><p class="note" id="tNote">시각을 알면, 그 시간의 바람이 당신의 첫 숨이 됩니다.</p><button class="btn wide" id="timeGo">다음</button><button class="link mono" id="timeSkip">모름 · 건너뛰기</button></div></section>
+  <section data-s="city" class="hidden city"><div class="lab mono q">어디에서 태어났나요?</div><h2 class="serif" id="mapT">어디에서 태어났나요?</h2>
+    <div class="cityrow">
+    <div id="findWrap"><div class="qwrap"><input id="placeQ" class="line serif" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="도시 이름 · Seoul"><button id="placeX" class="xbtn" type="button" aria-label="지우기">×</button></div><div id="placeList" class="plist"></div></div>
+    <div id="mapWrap"><canvas id="map"></canvas><div class="maprow"><span id="mapL" class="serif"></span><button class="btn" id="mapGo" style="visibility:hidden">여기예요</button></div></div>
+    </div>
+    <button id="mapToggle" class="link mono">지도에서 짚기</button><p class="hint" id="cHint"></p></section>
+</div>
+
+<div class="layer hidden fade" id="say">
+  <div class="lab mono" id="sL"></div><h2 class="serif" id="sT"></h2><p class="sub" id="sS"></p>
+  <div class="row" id="sB"></div>
+</div>
+
+<div class="layer hidden fade" id="end">
+  <div class="endrow"><img id="result" alt="바람이 별이 된 카드">
+    <div id="art" class="hidden"><div class="lab mono" id="artK">이 괘의 그림</div><img id="artImg" alt=""><h3 class="serif" id="artT"></h3><p class="mono" id="artS"></p><p class="serif" id="artP"></p><button class="btn" id="buy">구매하기</button></div></div>
+  <div class="row"><a class="btn" id="save" download="처음숨쉰날의바람.png">이미지 저장</a><button class="btn ghost" id="again">처음으로</button></div>
+</div>
+
+<div id="buyQ" class="hidden"><div class="qbox"><canvas id="qrC"></canvas><p class="serif" id="buyM">휴대폰 카메라로 찍으면 구매 페이지가 열려요</p><p class="note" id="buyN">이 아이패드에는 아무 정보도 남지 않아요</p><button class="btn ghost" id="buyX">닫기</button></div></div>
+
+<script src="qrcode.js"></script>
+<script src="artworks.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="admin.js"></script>
+<script>
+// 아이패드 판: 홈 화면 앱으로 열렸는지, 오프라인용 저장, 화면 꺼짐 막기
+(function(){
+  const sa=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true;
+  if(sa)document.documentElement.classList.add("standalone");
+  if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+  let wl=null;const keep=async()=>{try{if(navigator.wakeLock&&!document.hidden&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>wl=null);}}catch(e){}};
+  addEventListener("pointerdown",keep,{capture:true});document.addEventListener("visibilitychange",keep);keep();
+  document.addEventListener("gesturestart",e=>e.preventDefault());
+})();
+</script>
+</body></html>
