@@ -468,7 +468,7 @@ function drawDotStar(c,x,y,R,bits,a,t){if(!(R>0&&a>0))return;c.save();c.globalAl
   for(let k=0;k<60;k++){const an=sr()*6.28,r=Math.pow(sr(),2)*R*.16;c.globalAlpha=a*.85;c.beginPath();c.arc(x+Math.cos(an)*r,y+Math.sin(an)*r,Math.max(.5,R*.012+.4),0,6.29);c.fill();}
   c.globalAlpha=a;c.beginPath();c.arc(x,y,Math.max(1.4,R*.045),0,6.29);c.fill();c.restore();}
 function startStar(){if(S==="star")return;loadStars();const G=gua(lines),r=Math.random,toward=(B.dir+180)%360;
-  myStar={a:(toward+(r()-.5)*16+360)%360,d:clamp(.22+Math.min(1,B.speed/8)*.72+(r()-.5)*.06,.15,.98),b:lines.map(l=>l.yang?"1":"0").join(""),n:G.n,no:STARS.reduce((m,s)=>Math.max(m,s.no||0),STARS.length)+1,saved:false,w:B.hours.map(v=>Math.round(clamp(+v||0,0,30)*10)/10),wd:Math.round(B.dir),bh:BIRTH_H};go("star");}
+  myStar={a:(toward+(r()-.5)*16+360)%360,d:clamp(.22+Math.min(1,B.speed/8)*.72+(r()-.5)*.06,.15,.98),b:lines.map(l=>l.yang?"1":"0").join(""),n:G.n,no:STARS.reduce((m,s)=>Math.max(m,s.no||0),STARS.length)+1,saved:false,w:B.hours.map(v=>Math.round(clamp(+v||0,0,30)*10)/10),wd:Math.round(B.dir),bh:BIRTH_H};go("star");planBack(lines,performance.now()+2600/TSCALE("star"));}
 
 // ── 결과 카드 (행성 + 짧은 글, 테두리 상자)
 const TRI_KO={"111":"하늘","000":"땅","100":"우레","011":"바람","010":"물","101":"불","001":"산","110":"못"},TRI_EN={"111":"sky","000":"earth","100":"thunder","011":"wind","010":"water","101":"fire","001":"mountain","110":"lake"};
@@ -540,11 +540,24 @@ $("buyX").onclick=()=>{lastAct=performance.now();$("buyQ").classList.add("hidden
 
 // ── 소리
 $("snd").onclick=()=>{soundOn=!soundOn;initAudio();if(master)master.gain.setTargetAtTime(soundOn?.7:0,ac.currentTime,.1);$("snd").textContent=soundOn?L_("소리 켜짐","Sound on"):L_("소리 꺼짐","Sound off");};
-function windSound(v,f){if(!ac||!windGain||!isFinite(v)||!isFinite(f))return;windGain.gain.setTargetAtTime(v,ac.currentTime,.3);windFilt.frequency.setTargetAtTime(f,ac.currentTime,.4);fanStep(v);}
+function windSound(v,f){if(!ac||!windGain||!isFinite(v)||!isFinite(f))return;{const r=backLevel();if(r>0){v=Math.max(v,.05+r*.16);f=Math.max(f,300+r*700);}}windGain.gain.setTargetAtTime(v,ac.currentTime,.3);windFilt.frequency.setTargetAtTime(f,ac.currentTime,.4);fanStep(v);}
 // 선풍기 모빌의 세기: 바람 소리를 따라감 (그날 바람이 셀수록 세게) · 숨 쉬는 차례와 그 설명에서는 멈춤 (마이크가 선풍기 소리를 숨으로 듣지 않게)
 //   첫 화면·카드에서는 아주 약하게 불어 모빌이 살짝 흔들림 · 담당자 설정의 "선풍기 시험"은 6초 동안 가장 세게
 function fanStep(v){let L=S==="breath"||S==="say2"?0:S==="idle"||S==="end"||S==="ask"||S==="say1"?+CFG.fanIdle||0:clamp((v-.04)/.22,0,1);   // 초속 4m 바람 ≈ 절반, 초속 8m 넘으면 가장 세게
+  {const r=backLevel();if(r>=0)L=r;}
   if(performance.now()<fanTestEnd)L=1;fanSet(L);}
+// 숨 되돌려 불기: 괘가 별로 모인 뒤, 관객이 쉰 숨 여섯 번을 쉰 순서대로 선풍기가 되돌려 붊
+//   숨의 길이 그대로 (전체 약 8초 안에 맞춤) · 이어진 줄(긴 숨)은 한 번 길게, 끊긴 줄(짧은 숨)은 두 번 짧게 · 숨 사이 0.5초 쉼
+//   선풍기를 끈 곳에서도 바람 소리가 숨을 따라 함께 일어남 · 담당자 설정에서 끌 수 있음 (CFG.fanBack)
+let BB=null;
+function planBack(ls,t0){if(!CFG.fanBack||!ls.length){BB=null;return;}
+  const GAP=.5,BUD=8,ds=ls.map(l=>clamp(+l.len||0,.4,3)),k=Math.min(1,(BUD-GAP*(ls.length-1))/ds.reduce((s,x)=>s+x,0)),segs=[];let t=t0;
+  ls.forEach((l,i)=>{const dd=Math.max(.5,ds[i]*k)*1000;
+    if(l.yang)segs.push([t,t+dd,1]);else{const p=Math.max(350,(dd-300)/2);segs.push([t,t+p,.8],[t+p+300,t+2*p+300,.8]);}
+    t=segs[segs.length-1][1]+GAP*1000;});
+  BB={segs,end:t};}
+function backLevel(){if(!BB||(S!=="star"&&S!=="end"))return -1;const n=performance.now();if(n<BB.segs[0][0])return 0;if(n>BB.end){BB=null;return -1;}
+  for(const s of BB.segs)if(n>=s[0]&&n<s[1])return s[2];return 0;}
 
 // ── 매 프레임
 let last=performance.now();

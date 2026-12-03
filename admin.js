@@ -28,7 +28,8 @@ const el=document.createElement("div");el.id="adm";el.innerHTML=`<div class="in"
 <label><span>신호 높이</span><select id="afBand" style="flex:1;background:#111;color:#fff;border:1px solid #444;padding:8px;font-size:14px"><option value="high">높게 · 17000/18000 Hz (거의 안 들림)</option><option value="mid">보통 · 14000/15000 Hz (더 잘 잡힘)</option></select></label>
 <label><span>신호 크기</span><input type="range" id="afVol" min="0.05" max="1" step="0.05"><em id="afVv"></em></label>
 <label><span>쉴 때 바람</span><input type="range" id="afIdle" min="0" max="0.5" step="0.05"><em id="afIv"></em></label>
-<p>켜 두면 아이패드가 귀에 거의 들리지 않는 높은 소리로 모빌의 선풍기에 바람 세기를 알려 줍니다. 태어난 날의 바람이 셀수록 선풍기가 세게 불고, 관객이 숨 쉬는 차례에는 멈춥니다.<br>
+<label><span>숨 되돌려 불기</span><select id="afBack" style="flex:1;background:#111;color:#fff;border:1px solid #444;padding:8px;font-size:14px"><option value="1">켜기 · 괘가 별이 된 뒤 관객의 숨 여섯 번을 되돌려 붊</option><option value="0">끄기</option></select></label>
+<p>켜 두면 아이패드가 귀에 거의 들리지 않는 높은 소리로 모빌의 선풍기에 바람 세기를 알려 줍니다. 태어난 날의 바람이 셀수록 선풍기가 세게 불고, 관객이 숨 쉬는 차례에는 멈춥니다. 괘가 별이 되면 관객이 쉰 숨 여섯 번을 같은 순서로 되돌려 붑니다 (긴 숨은 한 번 길게, 짧은 숨은 두 번 짧게).<br>
 전시 시작할 때: 아이패드 소리를 크게 하고, 모빌 선풍기를 켠 뒤 <b style="color:#fff">선풍기 시험</b>을 한 번 누르세요 (선풍기가 가장 센 세기를 배웁니다). 신호 높이는 모빌 아두이노 프로그램의 설정과 같아야 합니다.<br>
 첫 관객이 화면을 누른 뒤부터 신호가 나갑니다 (아이패드는 화면을 누르기 전에는 소리를 낼 수 없습니다).</p></div>
 <h2>그림 판매</h2><div class="box">
@@ -72,7 +73,7 @@ async function windInfo(){const k=await wkeys(),all=CITIES.length*(new Date().ge
 function hide(){open=false;el.style.display="none";cancelAnimationFrame(raf);}
 function fillLen(){const s=!!CFG.short;$$("alN").textContent=s?"● 지금: 2분":"● 지금: 전체 (4~5분)";$$("alFull").className=s?"g":"";$$("alShort").className=s?"":"g";}
 function fillFan(){$$("afN").textContent=(CFG.fan?"● 지금: 켜짐":"○ 지금: 꺼짐")+(performance.now()<fanTestEnd?" · 시험 중":"");$$("afOn").className=CFG.fan?"":"g";$$("afOff").className=CFG.fan?"g":"";
-  $$("afBand").value=CFG.fanBand;$$("afVol").value=CFG.fanVol;$$("afVv").textContent=Math.round(CFG.fanVol*100)+"%";$$("afIdle").value=CFG.fanIdle;$$("afIv").textContent=Math.round(CFG.fanIdle*100)+"%";}
+  $$("afBand").value=CFG.fanBand;$$("afVol").value=CFG.fanVol;$$("afVv").textContent=Math.round(CFG.fanVol*100)+"%";$$("afIdle").value=CFG.fanIdle;$$("afIv").textContent=Math.round(CFG.fanIdle*100)+"%";$$("afBack").value=CFG.fanBack?"1":"0";}
 function fillShop(){const has=typeof ARTWORKS!=="undefined",url=has&&typeof SHOP_URL!=="undefined"&&String(SHOP_URL).trim();
   $$("asN").textContent=(CFG.shop?"● 지금: 켜짐":"○ 지금: 꺼짐")+(has?"":" · artworks.js를 읽지 못했습니다 (따옴표·쉼표를 확인하세요)");$$("asOn").className=CFG.shop?"":"g";$$("asOff").className=CFG.shop?"g":"";
   if(has&&$$("asU")){const own=Object.values(ARTWORKS).filter(a=>a&&a[2]).length;$$("asU").textContent=url?`구매 주소: ${url}`:own?`구매 주소: 그림별 ${own}개`:"구매 주소: 없음 (artworks.js의 SHOP_URL을 채우세요)";}}
@@ -106,6 +107,7 @@ $$("afOff").onclick=()=>{CFG.fan=false;saveCfg();fanSet(0);fillFan();};
 $$("afTest").onclick=()=>{initAudio();if(ac&&ac.state!=="running")ac.resume();fanTestEnd=performance.now()+6000;fanSet(1);fillFan();setTimeout(()=>{fanSet(0);fillFan();},6100);};
 $$("afBand").onchange=e=>{CFG.fanBand=e.target.value;saveCfg();};
 $$("afVol").oninput=e=>{CFG.fanVol=+e.target.value;$$("afVv").textContent=Math.round(CFG.fanVol*100)+"%";saveCfg();};
+$$("afBack").onchange=e=>{CFG.fanBack=e.target.value==="1";saveCfg();};
 $$("afIdle").oninput=e=>{CFG.fanIdle=+e.target.value;$$("afIv").textContent=Math.round(CFG.fanIdle*100)+"%";saveCfg();};
 $$("admClose").onclick=hide;
 $$("awGo").onclick=()=>{hide();prepareWind();};

@@ -320,7 +320,7 @@ function starSound(bits){const y=(bits||"").split("").filter(b=>b==="1").length,
   bowl(f,.2,0);bowl(f*1.5,.06,2.6);}
 
 // ── 전시 담당자 설정 (마이크 감도 등)
-let CFG={short:false,shop:false,fan:false,fanBand:"high",fanVol:.3,fanIdle:.15,gain:28,th:1.6,sth:.5,sspan:1.5,title:"처음 숨 쉰 날의 바람",place:"스타필드 하남 작은미술관",artist:"적현 이지연"},lastR=0;
+let CFG={short:false,shop:false,fan:false,fanBand:"high",fanVol:.3,fanIdle:.15,fanBack:true,gain:28,th:1.6,sth:.5,sspan:1.5,title:"처음 숨 쉰 날의 바람",place:"스타필드 하남 작은미술관",artist:"적현 이지연"},lastR=0;
 try{Object.assign(CFG,JSON.parse(localStorage.getItem("fb2_cfg")||"{}"));}catch(e){}
 function saveCfg(){try{localStorage.setItem("fb2_cfg",JSON.stringify(CFG));}catch(e){}}
 // ── 숨
