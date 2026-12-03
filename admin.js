@@ -22,6 +22,12 @@ const el=document.createElement("div");el.id="adm";el.innerHTML=`<div class="in"
 <div class="st" id="alN"></div>
 <button id="alFull">전체 · 4~5분</button><button id="alShort">2분</button>
 <p>2분: 태어난 시각을 묻지 않고, 설명은 짧게, 하루 바람 8초, 두 날 비교 5초, 숨은 마이크로 바로 시작, 숨이 없으면 15초 뒤 저절로 채움, 별이 되는 장면 12초, 카드 30초.<br>학회처럼 사람이 많고 머무는 시간이 짧은 곳에서 쓰세요. 흐름과 내용은 같습니다.</p></div>
+<h2>현장</h2><div class="box">
+<label><span>기본 언어</span><select id="avLang" style="flex:1;background:#111;color:#fff;border:1px solid #444;padding:8px;font-size:14px"><option value="">마지막 관객이 고른 언어 그대로</option><option value="ko">한국어 · 관객마다 한국어로 시작</option><option value="en">English · 관객마다 영어로 시작</option></select></label>
+<label><span>숨 쉬는 방법</span><select id="avIn" style="flex:1;background:#111;color:#fff;border:1px solid #444;padding:8px;font-size:14px"><option value="auto">보통 · 숨구멍 센서 → 마이크 → 화면 누르기</option><option value="quiet">시끄러운 곳 · 마이크를 쓰지 않음 (숨구멍 센서 또는 화면 누르기)</option></select></label>
+<p>학회처럼 외국 관객이 많으면 기본 언어를 English로 두세요. 관객이 EN 버튼으로 바꿔도, 다음 관객은 다시 기본 언어로 시작합니다.<br>
+사람 소리가 커서 마이크가 숨을 잘못 들으면 "시끄러운 곳"을 고르세요. 숨구멍 센서를 꽂아 두면 센서로, 없으면 화면을 누르는 동안이 숨이 됩니다.<br>
+여러 사람이 숨을 쉬므로 숨구멍에는 일회용 빨대나 종이 마우스피스를 끼워 관객마다 바꿔 주세요.</p></div>
 <h2>소리 듣는 선풍기 모빌</h2><div class="box">
 <div class="st" id="afN"></div>
 <button id="afOn">켜기</button><button id="afOff">끄기</button><button class="g" id="afTest">선풍기 시험 (6초 가장 세게)</button>
@@ -37,7 +43,8 @@ const el=document.createElement("div");el.id="adm";el.innerHTML=`<div class="in"
 <button id="asOn">켜기</button><button id="asOff">끄기</button><button class="g" id="asChk">사진 다시 세기</button>
 <div class="st" id="asC"></div>
 <p>켜 두면 카드 옆에 관객의 괘와 같은 번호의 그림이 나오고, "구매하기"를 누르면 큰 QR이 뜹니다. 관객은 자기 휴대폰으로 QR을 찍어 구매 페이지에서 삽니다.<br>
-그림 사진은 <b style="color:#fff">paintings</b> 폴더에 01.jpg ~ 64.jpg로, 제목·가격·구매 주소는 <b style="color:#fff">artworks.js</b>에 적습니다. 사진이 없는 괘는 그림 칸이 나오지 않고, 구매 주소가 없으면 버튼이 나오지 않습니다.</p></div>
+그림 사진은 <b style="color:#fff">paintings</b> 폴더에 01.jpg ~ 64.jpg로, 제목·가격·구매 주소는 <b style="color:#fff">artworks.js</b>에 적습니다. 사진이 없는 괘는 그림 칸이 나오지 않고, 구매 주소가 없으면 버튼이 나오지 않습니다.<br>
+<b style="color:#fff">학회(DIS 등)에서는 끄기</b>로 두세요. 학회장에서는 판매가 허용되지 않을 수 있고, 그림 사진의 색이 흑백 화면과 섞입니다. 미술관·전시장에서만 켜는 것을 권합니다.</p></div>
 <h2>마이크 감도</h2><div class="box">
 <p>막대는 지금 들리는 소리, 빨간 선은 숨으로 읽기 시작하는 높이입니다.<br>
 <b style="color:#fff">주변 소리만 있을 때</b> 막대가 빨간 선에 닿지 않고, <b style="color:#fff">숨구멍에 후— 불 때</b>만 빨간 선을 넘으면 알맞습니다.</p>
@@ -59,9 +66,9 @@ const el=document.createElement("div");el.id="adm";el.innerHTML=`<div class="in"
 <label><span>전시 제목</span><input type="text" id="axTitle"></label>
 <label><span>장소</span><input type="text" id="axPlace"></label>
 <label><span>작가</span><input type="text" id="axArtist"></label>
-<button id="axSky">별 하늘 인쇄용 그림 저장</button><button id="axCsv">괘 기록 표 저장</button><br>
+<button id="axToday">오늘의 하늘 그림 저장</button><button id="axSky">별 하늘 인쇄용 그림 저장</button><button id="axCsv">괘 기록 표 저장</button><br>
 <button class="g" id="axBak">백업 파일 저장</button><button class="g" id="axRes">백업 불러오기</button><input type="file" id="axFile" accept=".json" style="display:none">
-<p>백업 파일은 하루에 한 번 USB 등에 저장해 두세요. 브라우저 기록을 지우면 별도 함께 지워집니다.<br>기록에는 이름과 생년월일이 들어가지 않습니다. 괘 모양과 저장 시각만 남습니다.</p>
+<p>오늘의 하늘: 오늘 관객들의 별만 모은 한 장입니다. 전시가 끝날 때마다 저장해 두면 날마다의 하늘이 기록으로 남고, 논문과 기록 영상에도 쓸 수 있습니다.<br>백업 파일은 하루에 한 번 USB 등에 저장해 두세요. 브라우저 기록을 지우면 별도 함께 지워집니다.<br>기록에는 이름과 생년월일이 들어가지 않습니다. 괘 모양과 저장 시각만 남습니다.</p>
 <div class="st" id="axS"></div></div>
 <button class="g" id="admClose" style="margin-top:28px">닫기</button></div>`;
 document.body.appendChild(el);
@@ -81,7 +88,7 @@ let shopCount=null;
 function countShop(){shopCount=0;let done=0;$$("asC").textContent="사진을 세는 중…";
   for(let n=1;n<=64;n++){const im=new Image();im.onload=()=>{shopCount++;end();};im.onerror=end;im.src="paintings/"+String(n).padStart(2,"0")+".jpg";}
   function end(){if(++done===64)$$("asC").innerHTML=`사진이 있는 괘: ${shopCount} / 64<br><span id="asU"></span>`,fillShop();}}
-function fill(){fillLen();fillFan();fillShop();if(shopCount===null)countShop();$$("amSth").value=CFG.sth;$$("amSv").textContent=(+CFG.sth).toFixed(1)+" m/s";$$("amGain").value=CFG.gain;$$("amTh").value=CFG.th;$$("amGv").textContent=CFG.gain;$$("amTv").textContent=(+CFG.th).toFixed(1);
+function fill(){fillLen();$$("avLang").value=CFG.lang||"";$$("avIn").value=CFG.breathIn||"auto";fillFan();fillShop();if(shopCount===null)countShop();$$("amSth").value=CFG.sth;$$("amSv").textContent=(+CFG.sth).toFixed(1)+" m/s";$$("amGain").value=CFG.gain;$$("amTh").value=CFG.th;$$("amGv").textContent=CFG.gain;$$("amTv").textContent=(+CFG.th).toFixed(1);
   $$("axTitle").value=CFG.title;$$("axPlace").value=CFG.place;$$("axArtist").value=CFG.artist;
   const ts=STARS.map(s=>s.t).filter(Boolean);$$("axN").textContent=`지금까지 ${STARS.length}개의 숨이 별이 되었습니다`+(ts.length?` · ${fmt(Math.min(...ts))} ~ ${fmt(Math.max(...ts))}`:"");}
 const fmt=t=>{const d=new Date(t);return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`;};
@@ -107,6 +114,8 @@ $$("afOff").onclick=()=>{CFG.fan=false;saveCfg();fanSet(0);fillFan();};
 $$("afTest").onclick=()=>{initAudio();if(ac&&ac.state!=="running")ac.resume();fanTestEnd=performance.now()+6000;fanSet(1);fillFan();setTimeout(()=>{fanSet(0);fillFan();},6100);};
 $$("afBand").onchange=e=>{CFG.fanBand=e.target.value;saveCfg();};
 $$("afVol").oninput=e=>{CFG.fanVol=+e.target.value;$$("afVv").textContent=Math.round(CFG.fanVol*100)+"%";saveCfg();};
+$$("avLang").onchange=e=>{CFG.lang=e.target.value;saveCfg();if(CFG.lang&&LANG!==CFG.lang){LANG=CFG.lang;try{localStorage.setItem("fb2_lang",LANG);}catch(err){}applyLang();}};
+$$("avIn").onchange=e=>{CFG.breathIn=e.target.value;saveCfg();};
 $$("afBack").onchange=e=>{CFG.fanBack=e.target.value==="1";saveCfg();};
 $$("afIdle").oninput=e=>{CFG.fanIdle=+e.target.value;$$("afIv").textContent=Math.round(CFG.fanIdle*100)+"%";saveCfg();};
 $$("admClose").onclick=hide;
@@ -123,22 +132,25 @@ async function saveBlob(name,blob){if(!blob){$$("axS").textContent="그림을 �
   const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}
 const stamp=()=>{const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}`;};
 // 별 하늘 인쇄용 그림
-$$("axSky").onclick=async()=>{$$("axS").textContent="그리는 중…";await new Promise(r=>setTimeout(r,30));
+async function skyPNG(LIST,DAY){$$("axS").textContent="그리는 중…";await new Promise(r=>setTimeout(r,30));
   const PW=6000,PH=3750,SK=IOS?.8:1,c=document.createElement("canvas");c.width=Math.round(PW*SK);c.height=Math.round(PH*SK);const x=c.getContext("2d");x.scale(SK,SK);x.fillStyle="#000";x.fillRect(0,0,PW,PH);
   const r=seeded(2024);x.fillStyle="#f2f2f0";
   for(let n=0;n<9000;n++){let px=r()*PW,py=r()*PH;const len=10+Math.floor(r()*20);
     for(let k=0;k<len;k++){const a=-.12+.55*Math.sin(px*.0009+py*.0007)+.4*Math.cos(py*.0013-px*.0005);px+=Math.cos(a)*26;py+=Math.sin(a)*26;
       const l=Math.sin(Math.PI*k/len);if(l<.25)continue;x.globalAlpha=.1*l;x.beginPath();x.arc(px,py,1.3+l*1.6,0,6.29);x.fill();}}
-  x.globalAlpha=1;const cx=PW/2,cy=PH*.46,many=STARS.length,base=many>600?26:many>150?40:60;
-  STARS.forEach((s,i)=>{const a=s.a*Math.PI/180,px=cx+Math.sin(a)*s.d*PW*.44,py=cy-Math.cos(a)*s.d*PH*.4,R=base*(.75+s.d*.5);
+  x.globalAlpha=1;const cx=PW/2,cy=PH*.46,many=LIST.length,base=many>600?26:many>150?40:60;
+  LIST.forEach((s,i)=>{const a=s.a*Math.PI/180,px=cx+Math.sin(a)*s.d*PW*.44,py=cy-Math.cos(a)*s.d*PH*.4,R=base*(.75+s.d*.5);
     x.globalCompositeOperation="lighter";const g=x.createRadialGradient(px,py,0,px,py,R*1.4);g.addColorStop(0,"rgba(255,255,255,.35)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.beginPath();x.arc(px,py,R*1.4,0,6.29);x.fill();
     x.globalCompositeOperation="source-over";drawPlanet(x,px,py,R*.55,s.b,1);x.fillStyle="#8a8a8a";x.font="400 18px monospace";x.textAlign="left";x.fillText(String(s.no||i+1),px+R*.75,py+R*.75);});
-  const ts=STARS.map(s=>s.t).filter(Boolean),per=ts.length?`${fmt(Math.min(...ts))} – ${fmt(Math.max(...ts))}`:"";
+  const ts=LIST.map(s=>s.t).filter(Boolean),per=DAY?("오늘의 하늘 · "+fmt(Date.now())):ts.length?`${fmt(Math.min(...ts))} – ${fmt(Math.max(...ts))}`:"";
   x.fillStyle="#f2f2f0";x.textAlign="left";x.font="300 110px 'Noto Serif KR',serif";x.fillText(CFG.title,200,PH-330);
   x.font="400 52px 'Noto Sans KR',sans-serif";x.fillStyle="#cfcfcf";x.fillText([per,CFG.place,`${many.toLocaleString()}개의 숨`].filter(Boolean).join("  ·  "),200,PH-230);
   x.font="400 40px 'Noto Sans KR',sans-serif";x.fillStyle="#8a8a8a";x.fillText("별 하나는 한 사람의 여섯 번 숨입니다. 이어진 빛살은 긴 숨, 끊긴 빛살은 짧은 숨입니다. 별 옆의 숫자는 카드에 적힌 관객 번호입니다.",200,PH-160);
   x.textAlign="right";x.fillText(CFG.artist,PW-200,PH-160);
-  c.toBlob(async b=>{if(!/wait|fail/.test(String(await saveBlob(`별하늘_${many}개의숨_${stamp()}.png`,b))))$$("axS").textContent=`저장했습니다 · ${c.width}×${c.height} (A1 크기로 인쇄할 수 있습니다)`;},"image/png");};
+  c.toBlob(async b=>{if(!/wait|fail/.test(String(await saveBlob(`${DAY?"오늘의하늘":"별하늘"}_${many}개의숨_${stamp()}.png`,b))))$$("axS").textContent=`저장했습니다 · ${c.width}×${c.height} (A1 크기로 인쇄할 수 있습니다)`;},"image/png");}
+$$("axSky").onclick=()=>skyPNG(STARS,false);
+$$("axToday").onclick=()=>{const d0=new Date();d0.setHours(0,0,0,0);const list=STARS.filter(s=>s.t&&s.t>=d0.getTime());
+  if(!list.length){$$("axS").textContent="오늘은 아직 별이 된 숨이 없습니다";return;}skyPNG(list,true);};
 // 괘 기록 표
 $$("axCsv").onclick=async()=>{const cnt={};STARS.forEach(s=>cnt[s.n]=(cnt[s.n]||0)+1);
   let t="﻿괘 번호,괘 이름,한자,나온 횟수\n";for(let n=1;n<=64;n++){const T=GT[n]||GT[String(n)]||["",""];t+=`${n},${T[0]},${T[1]},${cnt[n]||0}\n`;}

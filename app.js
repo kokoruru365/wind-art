@@ -113,6 +113,7 @@ function stepGhosts(dt,now,ang){if(!ghostsOn()){GH.length=0;return;}
   for(const h of GH){const u=(now-h.born)/h.life;h.k=Math.pow(Math.sin(Math.PI*clamp(u,0,1)),.7)*.75;h.x+=Math.cos(ang)*14*K*dt;h.y+=Math.sin(ang)*14*K*dt;h.G={lw:h.lw,gap:h.gap,x0:h.x-h.lw/2,y0:h.y};}
   GH=GH.filter(h=>now-h.born<h.life);}
 function ghostHit(x,y){for(const h of GH){if(h.G&&voidQ(x,y,h.G,h.rows,h.k)>.3)return true;}return false;}
+let BP=null,BPk=0;
 function stepParts(dt,t,base,speed,pull,swirl){const step=speed*K*90*dt,gap=(GL?(4.5+pull*3)*K+1.5:(5+pull*4)*K+1.5)*(S==="idle"||S==="ask"?.6:1)*CH.gap;const m=/([\d.]+)\)$/.exec(tx.strokeStyle),sa=m?+m[1]:.4,ga=Math.min(.95,sa*1.05*CH.al),gr=GL?.72:1;if(!GL)tx.fillStyle=`rgba(242,242,240,${Math.min(.95,sa*1.9)})`;tx.beginPath();
   for(const p of PS){const fq=CH.fq,n=(.55*Math.sin((p.x*.0035+p.y*.0028)*fq+t*.07)+.4*Math.cos((p.y*.0052-p.x*.0021)*fq-t*.05))*CH.turb;let jt=.35*CH.turb*Math.sin(t*.6+p.ph*3);if(VOID){const G=VOID.G;jt*=1-smo(G.lw*.5+G.gap*6,G.lw*.5,Math.abs(p.x-CXv))*smo(G.gap*7,G.gap*3,Math.abs(p.y-G.y0))*VOID.k;}let vx=Math.cos(base+n+jt),vy=Math.sin(base+n+jt);
     if(pull>0){const dx=CXv-p.x,dy=CYv-p.y,d=Math.hypot(dx,dy)||1,px=dx/d+(-dy/d)*swirl,py=dy/d+(dx/d)*swirl,pm=Math.hypot(px,py);vx=vx*(1-pull)+px/pm*pull*1.8;vy=vy*(1-pull)+py/pm*pull*1.8;
@@ -120,6 +121,8 @@ function stepParts(dt,t,base,speed,pull,swirl){const step=speed*K*90*dt,gap=(GL?
     if(VOID){const G=VOID.G,mx=G.lw*.5+G.gap*1.5,my=G.gap*3.4,nb=smo(mx+G.gap*4,mx-G.gap*.5,Math.abs(p.x-CXv))*smo(my+G.gap*3,my-G.gap*.3,Math.abs(p.y-G.y0))*VOID.k*.8;
       if(nb>0){const sx=Math.cos(base)>=0?1:-1;vx=vx*(1-nb)+sx*nb;vy=vy*(1-nb);}
       }
+    // 숨이 미는 바람: 숨을 내쉬는 동안 화면 아래 가운데에서 흰 점들이 부채꼴로 밀려 퍼짐 (숨이 셀수록 멀리, 세게)
+    if(BP&&BP.k>.01){const dx=p.x-BP.x,dy=p.y-BP.y,d=Math.hypot(dx,dy)||1,f=BP.k*smo(BP.r,BP.r*.25,d);if(f>0){vx=vx*(1-f)+dx/d*f*1.6;vy=vy*(1-f)+dy/d*f*1.6;}}
     for(const h of GH){if(Math.abs(p.x-h.x)<h.lw*.5+h.gap*2.5&&Math.abs(p.y-h.y)<h.gap*3.6){const nb=h.k*.5*smo(h.gap*3.6,h.gap*2.2,Math.abs(p.y-h.y))*smo(h.lw*.5+h.gap*2.5,h.lw*.5,Math.abs(p.x-h.x)),sx=vx>=0?1:-1;vx=vx*(1-nb)+sx*nb;vy*=1-nb;}}
     p.x+=vx*step;p.y+=vy*step;p.s=(p.s||0)+step;
     // 점으로 부는 바람: 일정 거리마다 점 하나를 남김
@@ -132,16 +135,31 @@ function stepParts(dt,t,base,speed,pull,swirl){const step=speed*K*90*dt,gap=(GL?
 let S="idle",sT=0,B=null,lines=[],lastAct=performance.now(),breathIdle=0,myStar=null,STARS=[];
 const setLayer=id=>["idle","ask","say","end"].forEach(k=>{const e=$(k);if(k===id){e.classList.remove("hidden");requestAnimationFrame(()=>e.classList.remove("fade"));}else{e.classList.add("fade");setTimeout(()=>{if(S!==k&&!(k==="say"&&S.startsWith("say")))e.classList.add("hidden");},700);}});
 // 첫 화면의 글: 제목 → 시 한 줄 → 시 다음 줄 → 시작하는 법, 한 줄씩 떠올랐다 사라지며 되풀이
+// 첫 화면의 두 모습
+//   빈 화면(empty): 아무도 없을 때. 글 없이, 바람만 흐르다가(10초) 지금까지의 행성들이 번호와 함께 떠오르고(14초) 다시 바람으로 돌아감
+//   맞이(welcome): 사람이 오면 (화면을 누르거나, 마이크에 가까운 소리가 들리면) 행성은 흐려지고 제목과 시가 나옴
+//   맞이 화면에서 한 번 더 누르거나 숨을 내쉬면 시작 · 25초 동안 아무 일이 없으면 다시 빈 화면
+let IDLEP="empty",idleSeen=0,wakeT=0,IDA=0,VIS=0,emptyT=0;
+const WIND_S=10,PLAN_S=14;   // 빈 화면: 바람만 10초 → 행성과 번호 14초 → 다시 바람 …
+// 행성 번호표: 행성 오른쪽에 붙은 검은 네모 칸, 흰 글씨 "No.12" (작게, 행성이 먼저 보이게) (가는 흰 테두리로 검은 하늘과 구분)
+function starTag(g,x,y,R,no,al){const k=clamp(K,.8,1.3),fs=8.5*k,txt="No."+no;
+  g.save();g.globalAlpha=al;g.font=`500 ${fs}px ${MONO}`;const tw=Math.ceil(g.measureText(txt).width)+6*k,th=Math.round(fs+5*k),tx0=Math.round(x+R+4*k),ty0=Math.round(y-th/2);
+  g.fillStyle="rgba(0,0,0,.8)";g.fillRect(tx0,ty0,tw,th);g.strokeStyle="rgba(242,242,240,.22)";g.lineWidth=1;g.strokeRect(tx0+.5,ty0+.5,tw-1,th-1);
+  g.fillStyle="rgba(242,242,240,.72)";g.textAlign="center";g.textBaseline="middle";g.fillText(txt,tx0+tw/2,ty0+th/2+.5);g.restore();}
+function idleWake(){if(S!=="idle")return false;const n=performance.now();idleSeen=n;if(IDLEP==="welcome")return false;IDLEP="welcome";wakeT=n;idleCycle();return true;}
+function idleTap(){if(S!=="idle")return;if(idleWake())return;if(performance.now()-wakeT<450)return;startFlow();}
 function idleCycle(){const id=idleCycle.id=(idleCycle.id||0)+1,el=$("idleLine");let i=0;
+  if(S==="idle")$("corner").textContent="";
+  if(IDLEP==="empty"){el.style.opacity=0;return;}   // 빈 화면: 글 없이 행성과 번호만
   const lines=()=>{const q=s=>(document.querySelector(s)||{}).textContent||"",poem=q("#idle .poem").split(/\.\s+/).map((t,j,a)=>t.trim()+(j<a.length-1?".":"")).filter(Boolean);
     return [[q("#idle h1"),"big",3600],...poem.map(t=>[t,"",3200]),[q("#idle .sub"),"small",3000]];};
   const next=()=>{if(idleCycle.id!==id||S!=="idle")return;const L=lines(),[t,cls,hold]=L[i%L.length];i++;
     el.textContent=t;el.className="serif"+(cls?" "+cls:"");requestAnimationFrame(()=>requestAnimationFrame(()=>el.style.opacity=1));
     setTimeout(()=>{if(idleCycle.id===id)el.style.opacity=0;},800+hold);setTimeout(next,800+hold+900);};
   el.style.opacity=0;setTimeout(next,300);}
-function go(s){S=s;if(s!=="end")$("buyQ").classList.add("hidden");if(!(s==="idle"||s==="ask"||s==="say1"||s==="day"||s==="say2"))GH.length=0;sT=performance.now();lastAct=sT;$("back").classList.toggle("hidden",s!=="ask");
+function go(s){S=s;if(s==="idle"&&(CFG.lang==="ko"||CFG.lang==="en")&&LANG!==CFG.lang&&typeof applyLang==="function"){LANG=CFG.lang;applyLang();}if(s!=="end")$("buyQ").classList.add("hidden");if(!(s==="idle"||s==="ask"||s==="say1"||s==="day"||s==="say2"))GH.length=0;sT=performance.now();lastAct=sT;$("back").classList.toggle("hidden",s!=="ask");
   $("topL").textContent=B&&s!=="idle"&&s!=="ask"?`${B.date.replaceAll("-",".")}  ${B.city}`:"";$("corner").textContent="";$("cornerR").textContent="";
-  if(s==="idle"){setLayer("idle");idleCycle();loadStars();$("corner").textContent=STARS.length?L_(`지금까지 ${STARS.length}개의 숨이 별이 되었습니다`,`${STARS.length} breaths have become stars so far`):"";}
+  if(s==="idle"){setLayer("idle");loadStars();IDLEP="empty";emptyT=performance.now();idleCycle();}
   else if(s==="ask")setLayer("ask");else if(s==="say1"||s==="say2")setLayer("say");else if(s==="end")setLayer("end");else setLayer(null);}
 
 // ── 시작과 입력
@@ -326,12 +344,12 @@ function intro1(){go("say1");const d=new Date(B.date+"T00:00:00");
   say("",L_("당신이 처음 숨 쉰 날의 바람","The wind on the day of your first breath"),`${fmtDate(d)}${BIRTH_H!=null?" "+hourName(BIRTH_H):""}, ${B.city} · ${windWord(WCB)}${B.real?(B.stored&&B.storeCity&&B.storeCity!==B.city?L_(` · ${B.storeCity}의 기록`,` · record from ${B.storeCity}`):""):L_(" · 날짜로 그린 바람"," · drawn from the date")}`,
     [{t:L_("바람 보기","See the wind"),fn:()=>go("day")}],SHORT()?2500:6000,()=>go("day"));}
 // 2분 모드: 숨 쉬는 방법을 고르지 않고 바로 시작 (센서 → 마이크 → 안 되면 화면 누르기)
-async function breathNow(){if(S!=="say2")return;if(pollSensor())mode="sensor";else{const ok=analyser?true:await useMic().catch(()=>false);mode=ok?"mic":"touch";}if(S==="say2")go("breath");}
+async function breathNow(){if(S!=="say2")return;if(pollSensor())mode="sensor";else if(CFG.breathIn==="quiet")mode="touch";else{const ok=analyser?true:await useMic().catch(()=>false);mode=ok?"mic":"touch";}if(S==="say2")go("breath");}
 function intro2(){go("say2");
   if(SHORT()){say("",L_("여섯 번, 숨을 내쉬세요","Breathe out six times"),L_("끝까지 닿으면 이어진 줄, 중간에 멈추면 끊긴 줄","Reach the end for an unbroken line; stop midway for a broken one"),[],2500,breathNow);return;}
   say("",L_("여섯 번, 숨을 내쉬세요","Breathe out six times"),L_("숨이 바람을 밀어내며 줄을 새깁니다.<br>줄 끝까지 닿으면 이어진 줄, 중간에 멈추면 끊긴 줄이 돼요.","Your breath pushes the wind aside and carves a line.<br>Reach the end and it stays unbroken; stop midway and it breaks."),
-    [...(pollSensor()?[{t:L_("숨구멍에 숨 쉬기","Breathe into the breath hole"),fn:()=>{mode="sensor";go("breath");}}]:[]),{t:L_("마이크로 숨 쉬기","Breathe into the microphone"),fn:async()=>{const ok=analyser?true:await useMic();if(ok)mode="mic";else{mode="touch";}go("breath");}},{t:L_("화면을 눌러서","Press the screen"),ghost:true,fn:()=>{mode="touch";go("breath");}}],
-    30000,()=>{mode=pollSensor()?"sensor":analyser?"mic":"touch";go("breath");});}
+    [...(pollSensor()?[{t:L_("숨구멍에 숨 쉬기","Breathe into the breath hole"),fn:()=>{mode="sensor";go("breath");}}]:[]),...(CFG.breathIn==="quiet"?[]:[{t:L_("마이크로 숨 쉬기","Breathe into the microphone"),fn:async()=>{const ok=analyser?true:await useMic();if(ok)mode="mic";else{mode="touch";}go("breath");}}]),{t:L_("화면을 눌러서","Press the screen"),ghost:true,fn:()=>{mode="touch";go("breath");}}],
+    30000,()=>{mode=pollSensor()?"sensor":analyser&&CFG.breathIn!=="quiet"?"mic":"touch";go("breath");});}
 
 // ── 바람으로 된 괘
 let HEXC=null;
@@ -406,11 +424,11 @@ function addLine(len,auto){const T0=yangT(),yang=auto?len>=2:len>=T0;lines.push(
 function trackBreath(now){const lv=level();det+= (lv-det)*(lv>det?.45:.25);smooth+=(lv-smooth)*.06;
   if(!inB&&det>.3){inB=true;bStart=now;SENS.peak=0;}if(inB&&SENS.on)SENS.peak=Math.max(SENS.peak,SENS.ms);
   if(inB&&det<.12){inB=false;const len=(now-bStart)/1000;if(len>=.35&&lines.length<6){addLine(len);breathIdle=0;}}}
-fx.addEventListener("pointerdown",e=>{lastAct=performance.now();if(S==="idle"){startFlow();return;}touching=true;});
+fx.addEventListener("pointerdown",e=>{lastAct=performance.now();if(S==="idle"){idleTap();return;}touching=true;});
 addEventListener("pointerup",()=>touching=false);addEventListener("pointercancel",()=>touching=false);
-addEventListener("keydown",e=>{if(e.code!=="Space"||e.target.tagName==="INPUT")return;e.preventDefault();lastAct=performance.now();if(S==="idle")startFlow();else touching=true;});
+addEventListener("keydown",e=>{if(e.code!=="Space"||e.target.tagName==="INPUT")return;e.preventDefault();lastAct=performance.now();if(S==="idle")idleTap();else touching=true;});
 addEventListener("keyup",e=>{if(e.code==="Space")touching=false;});
-$("idle").addEventListener("pointerdown",()=>startFlow());
+$("idle").addEventListener("pointerdown",e=>{e.stopPropagation();lastAct=performance.now();idleTap();});
 
 // ── 별
 function loadStars(){try{STARS=JSON.parse(localStorage.getItem("fb2_stars")||"[]").filter(s=>s&&isFinite(s.a)&&isFinite(s.d)&&/^[01]{6}$/.test(s.b));}catch(e){STARS=[];}}
@@ -561,14 +579,19 @@ function backLevel(){if(!BB||(S!=="star"&&S!=="end"))return -1;const n=performan
 
 // ── 매 프레임
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000,e=(now-sT)/1000*TSCALE(S);perfTune(now-last0);last0=now;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S!=="breath"){BPk=0;BP=null;}const t=now/1000,e=(now-sT)/1000*TSCALE(S);perfTune(now-last0);last0=now;
   const fadeA=S==="star"&&e>2.4&&e<3?.06:.045;if(GL)glFade(fadeA);else{tx.globalCompositeOperation="destination-out";tx.fillStyle=`rgba(0,0,0,${fadeA})`;tx.fillRect(0,0,W,H);tx.globalCompositeOperation="source-over";}
   g.clearRect(0,0,W,H);CH=(B&&(S==="say1"||S==="day"||S==="cmp"||S==="say2"||S==="breath"||S==="star"))?WCB:WC0;let alpha=.5;if(S!=="breath"&&S!=="star")VOID=null;tx.lineWidth=.8;tx.lineCap="round";
   if(S==="idle"||S==="ask"||S==="say1"||S==="say2"||S==="end"){
-    let wa=S==="say2"&&B?bearingToAngle((B.dir+180)%360):-.12,ws=.45,rv=0;if(S==="ask"){rv=rewStep(dt);wa=Math.PI-.12;ws=.45+Math.min(2.6,rv*.12);}stepGhosts(dt,now,wa);tx.strokeStyle=`rgba(242,242,240,${S==="idle"?.55:.3})`;stepParts(dt,t,wa,ws,0,0);
+    let wa=S==="say2"&&B?bearingToAngle((B.dir+180)%360):-.12,ws=.45,rv=0;if(S==="ask"){rv=rewStep(dt);wa=Math.PI-.12;ws=.45+Math.min(2.6,rv*.12);}stepGhosts(dt,now,wa);tx.strokeStyle=`rgba(242,242,240,${S==="idle"?.55-.27*IDA:.3})`;stepParts(dt,t,wa,ws,0,0);
     if(S==="ask"){drawRew();if(step==="city")drawMap(now);}
-    if(S==="idle"){g.globalCompositeOperation="lighter";STARS.slice(-400).forEach((s,i)=>{const [x,y]=starXY(s),tw=.5+.4*Math.sin(t*1.3+i*1.7);glow(g,x,y,(8+s.d*6)*K+3,.3*tw);});g.globalCompositeOperation="source-over";STARS.slice(-400).forEach((s,i)=>{const [x,y]=starXY(s);drawPlanet(g,x,y,(4.5+s.d*4)*clamp(K,.8,1.4),s.b,.95);});
-      if(analyser||pollSensor()){const lv=level();det+=(lv-det)*.2;if(det>.35){startFlow();}}}
+    if(S==="idle"){const planetsNow=IDLEP==="empty"&&((now-emptyT)/1000)%(WIND_S+PLAN_S)>=WIND_S;IDA+=((planetsNow?1:0)-IDA)*Math.min(1,dt*1.2);VIS+=((IDLEP==="welcome"||planetsNow?1:0)-VIS)*Math.min(1,dt*1.2);
+      const SL=VIS>.01?STARS.slice(-400):[],pa=(.3+.7*IDA)*VIS,ps=1+.55*IDA,lab=SL.length<=150?0:SL.length-80,IR=(()=>{const rg=document.createRange();rg.selectNodeContents($("idleLine"));return rg.getBoundingClientRect();})(),inT=(x,y)=>IR.width>0&&$("idleLine").style.opacity!=="0"&&x>IR.left-24&&x<IR.right+24&&y>IR.top-26&&y<IR.bottom+20;
+      g.globalCompositeOperation="lighter";SL.forEach((s,i)=>{const [x,y]=starXY(s),tw=.5+.4*Math.sin(t*1.3+i*1.7);glow(g,x,y,(8+s.d*6)*K*ps+3,(.12+.42*IDA)*tw*VIS);});g.globalCompositeOperation="source-over";
+      SL.forEach((s,i)=>{const [x,y]=starXY(s),R=(4.5+s.d*4)*clamp(K,.8,1.4)*ps;drawPlanet(g,x,y,R,s.b,pa);
+        if(IDA>.05&&i>=lab)starTag(g,x,y,R,s.no||STARS.length-SL.length+i+1,IDA*(inT(x,y)?.12:1));});
+      if(IDLEP==="welcome"&&now-idleSeen>25000){IDLEP="empty";emptyT=now;idleCycle();}
+      if((analyser&&CFG.breathIn!=="quiet")||pollSensor()){const lv=level();det+=(lv-det)*.2;if(det>.12)idleWake();if(det>.35){startFlow();}}}
     windSound(S==="idle"?.05:S==="ask"?.08+Math.min(.18,rv*.006):.08,S==="ask"?320+Math.min(900,rv*25):320);
     if(S!=="idle"&&now-lastAct>90000)go("idle");
     if(S==="end"&&now-lastAct>(SHORT()?30000:60000))go("idle");}
@@ -607,7 +630,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
       g.textAlign="left";g.fillText(String(RINGS[0].year),x0,y0+16*k);g.textAlign="right";if(pr>=1)g.fillText(String(RINGS[n-1].year),x0+bw,y0+16*k);}}
     g.restore();windSound(.05+v*.025,250+v*60);
     if(e>(RINGS&&RINGS.length>2&&!SHORT()?11:9.5))intro2();}
-  else if(S==="breath"){trackBreath(now);const A=bearingToAngle((B.dir+180)%360),P=clamp(smooth*1.4,0,.9);const G0=hexGeo();VOID={G:G0,rows:voidRows(now),k:1};tx.strokeStyle=`rgba(242,242,240,${.42+P*.25})`;stepParts(dt,t,A,clamp(.3+(B.speed||3)*.15,.3,1.6)+P*.9,0,0);
+  else if(S==="breath"){trackBreath(now);const A=bearingToAngle((B.dir+180)%360),P=clamp(smooth*1.4,0,.9);BPk+=((lines.length<6?P:0)-BPk)*Math.min(1,dt*(P>BPk?7:2.5));BP={x:CXv,y:H*1.04,k:BPk*.85,r:H*(.5+BPk*.75)};const G0=hexGeo();VOID={G:G0,rows:voidRows(now),k:1};tx.strokeStyle=`rgba(242,242,240,${.42+P*.25})`;stepParts(dt,t,A,clamp(.3+(B.speed||3)*.15,.3,1.6)+P*.9,0,0);
     // 괘 뒤를 살짝 어둡게
     if(lines.length<6)drawGuides(g,G0);
     drawBars(g,G0,VOID.rows,1);drawBreathMarks(g,G0,now);
@@ -662,6 +685,6 @@ function applyLang(){document.documentElement.lang=LANG;document.title=L_("처�
   $("name").placeholder=L_("이름","Name");const sp=document.querySelectorAll(".ymd span");["년","월","일"].forEach((k,i)=>{if(sp[i])sp[i].textContent=LANG==="en"?["Y","M","D"][i]:k;});
   if(!$("dHint").classList.contains("err"))$("dHint").textContent="";
   $("snd").textContent=soundOn?L_("소리 켜짐","Sound on"):L_("소리 꺼짐","Sound off");$("lang").textContent=LANG==="en"?"한국어":"EN";
-  drawCities();buildDrums();if(S==="idle")$("corner").textContent=STARS.length?L_(`지금까지 ${STARS.length}개의 숨이 별이 되었습니다`,`${STARS.length} breaths have become stars so far`):"";}
+  drawCities();buildDrums();}
 $("lang").onclick=e=>{e.stopPropagation();LANG=LANG==="en"?"ko":"en";try{localStorage.setItem("fb2_lang",LANG);}catch(err){}applyLang();lastAct=performance.now();};
 applyLang();

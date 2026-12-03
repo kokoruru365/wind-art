@@ -204,6 +204,9 @@ async function loadBirth(date,pl,withYears){
   if(withYears)jobs.push(getJSON(`${base}&start_date=${date}&end_date=${end}&daily=wind_speed_10m_max`,12000));
   jobs.forEach(j=>j.catch(()=>{}));
   const res=await Promise.allSettled(jobs);
+  // 학회장처럼 와이파이가 붐빌 때: 그날 바람을 못 받았으면 1.5초 쉬고 한 번 더
+  if(res[0].status!=="fulfilled"||!(res[0].value&&res[0].value.hourly)){await new Promise(r=>setTimeout(r,1500));
+    try{res[0]={status:"fulfilled",value:await getJSON(`${base}&start_date=${date}&end_date=${date}&hourly=wind_speed_10m,wind_direction_10m,temperature_2m`,8000)};}catch(e){}}
   // 짚은 자리의 그날 바람 (인터넷)
   try{const j=res[0].value;const sp=j.hourly.wind_speed_10m;
     if(sp&&sp.length>=24&&sp.filter(v=>v!=null).length>=12){b.hours=sp.slice(0,24);b.dirs=j.hourly.wind_direction_10m.slice(0,24);b.speed=b.hours.reduce((a,c)=>a+c,0)/24;
@@ -320,7 +323,7 @@ function starSound(bits){const y=(bits||"").split("").filter(b=>b==="1").length,
   bowl(f,.2,0);bowl(f*1.5,.06,2.6);}
 
 // ── 전시 담당자 설정 (마이크 감도 등)
-let CFG={short:false,shop:false,fan:false,fanBand:"high",fanVol:.3,fanIdle:.15,fanBack:true,gain:28,th:1.6,sth:.5,sspan:1.5,title:"처음 숨 쉰 날의 바람",place:"스타필드 하남 작은미술관",artist:"적현 이지연"},lastR=0;
+let CFG={short:false,shop:false,fan:false,fanBand:"high",fanVol:.3,fanIdle:.15,fanBack:true,lang:"",breathIn:"auto",gain:28,th:1.6,sth:.5,sspan:1.5,title:"처음 숨 쉰 날의 바람",place:"스타필드 하남 작은미술관",artist:"적현 이지연"},lastR=0;
 try{Object.assign(CFG,JSON.parse(localStorage.getItem("fb2_cfg")||"{}"));}catch(e){}
 function saveCfg(){try{localStorage.setItem("fb2_cfg",JSON.stringify(CFG));}catch(e){}}
 // ── 숨
