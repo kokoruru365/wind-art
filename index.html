@@ -14,6 +14,7 @@
   .standalone #save{display:none}
   canvas{position:fixed;inset:0;display:block}
   #fx{touch-action:none}
+  #tint{mix-blend-mode:multiply;pointer-events:none}
   .serif{font-family:"AppleMyungjo","Noto Serif KR","Nanum Myeongjo",serif;font-weight:400}
   .mono{font-family:"SF Mono",ui-monospace,Menlo,monospace;letter-spacing:.16em}
   .hidden{display:none!important}
@@ -128,7 +129,7 @@
   #cardView .note{font-size:11px;color:#8a8a8a;max-width:30em;line-height:1.6}
 </style></head>
 <body>
-<canvas id="trail"></canvas><canvas id="fx"></canvas>
+<canvas id="trail"></canvas><canvas id="tint"></canvas><canvas id="fx"></canvas>
 <div id="topL" class="mono"></div><div id="corner" class="mono"></div><div id="cornerR" class="mono"></div>
 <button id="snd" class="mono">소리 켜짐</button>
 <button id="lang" class="mono">EN</button>

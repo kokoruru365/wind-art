@@ -1,5 +1,5 @@
 // 처음 숨 쉰 날의 바람 · 바람의 선으로 다시 쓴 판
-const tr=$("trail"),fx=$("fx"),g=fx.getContext("2d");
+const tr=$("trail"),fx=$("fx"),g=fx.getContext("2d"),tn=$("tint"),tg=tn?tn.getContext("2d"):null;let TINT=false;
 // ── 점 바람 그리기: WebGL(점 10만 개) · 안 되면 예전 방식
 let GL=null;try{if(!/[?&]gl=0/.test(location.search))GL=tr.getContext("webgl",{alpha:false,antialias:false,preserveDrawingBuffer:true,premultipliedAlpha:false});}catch(e){GL=null;}
 const tx=GL?{strokeStyle:"rgba(242,242,240,.4)",fillStyle:"",lineWidth:1,lineCap:"",globalCompositeOperation:"",setTransform(){},fillRect(){},beginPath(){},moveTo(){},arc(){},fill(){},save(){},restore(){}}:tr.getContext("2d");
@@ -79,7 +79,7 @@ function yangT(){const ls=lines.filter(l=>!l.auto).map(l=>l.len);if(!ls.length)r
 
 // ── 화면 크기
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;
-  [tr,fx].forEach(c=>{c.width=W*DPR;c.height=H*DPR;c.style.width=W+"px";c.style.height=H+"px";});
+  [tr,fx].forEach(c=>{c.width=W*DPR;c.height=H*DPR;c.style.width=W+"px";c.style.height=H+"px";});if(tn){tn.width=W;tn.height=H;tn.style.width=W+"px";tn.style.height=H+"px";TINT=true;}
   tx.setTransform(DPR,0,0,DPR,0,0);g.setTransform(DPR,0,0,DPR,0,0);tx.fillStyle="#000";tx.fillRect(0,0,W,H);glClear();
   CXv=W/2;CYv=H/2;K=Math.min(W,H)/900;makeParts();HEXC=null;}
 
@@ -125,7 +125,9 @@ const PAINT_S=16.5;let PIM={},PP=null,PBOX=null,MEM=0,PST=0,GUST=0,SC=null,PLAB=
 function paintGet(n,cb){if(!(n>=1&&n<=64))return null;let o=PIM[n];if(o&&o.ok)return o;
   if(!o){o=PIM[n]={n,ok:false,cbs:[]};const im=new Image();im.onload=()=>{try{const M=700,sc=Math.min(1,M/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*sc)),h=Math.max(1,Math.round(im.height*sc)),c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(im,0,0,w,h);
       const d=x.getImageData(0,0,w,h).data,N=w*h,L=new Float32Array(N),idx=new Uint32Array(N),R=new Float32Array(N);for(let i=0;i<N;i++){L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];idx[i]=i;}
-      idx.sort((p,q)=>L[p]-L[q]);for(let i=0;i<N;i++)R[idx[i]]=i/N;Object.assign(o,{w,h,R,ok:true});const cs=o.cbs;o.cbs=[];cs.forEach(f=>{try{f(o);}catch(e){}});}catch(e){}};im.src="paintings/"+String(n).padStart(2,"0")+".jpg";}
+      idx.sort((p,q)=>L[p]-L[q]);for(let i=0;i<N;i++)R[idx[i]]=i/N;
+      let T=null;try{T=document.createElement("canvas");T.width=w;T.height=h;const tx2=T.getContext("2d"),id=tx2.createImageData(w,h),q=id.data;for(let i=0;i<N;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],m=Math.max(r,gg,b,1),k=255/m,sat=v=>Math.max(0,255-(255-v*k)*1.45);q[i*4]=sat(r);q[i*4+1]=sat(gg);q[i*4+2]=sat(b);q[i*4+3]=255;}tx2.putImageData(id,0,0);}catch(e){T=null;}
+      Object.assign(o,{w,h,R,T,ok:true});const cs=o.cbs;o.cbs=[];cs.forEach(f=>{try{f(o);}catch(e){}});}catch(e){}};im.src="paintings/"+String(n).padStart(2,"0")+".jpg";}
   if(cb)o.cbs.push(cb);return null;}
 function prevPaint(){const s=STARS[STARS.length-1];if(!s)return null;const o=paintGet(s.n);return o?{o,no:s.no||STARS.length,s}:null;}
 function boxIn(o,cx,cy,mw,mh){const s=Math.min(mw/o.w,mh/o.h);return {s,x:cx-o.w*s/2,y:cy-o.h*s/2,o};}
@@ -566,6 +568,7 @@ function makeCard(){const d=new Date(B.date+"T00:00:00"),G=gua(lines),T=gtx(G.n)
   const PO=paintGet(G.n);
   if(PO){const s=Math.min(700/PO.w,480/PO.h),bw=PO.w*s,bh=PO.h*s,bx=(RW-bw)/2,by=500-bh/2,rr=seeded(G.n*131+7),N=Math.round(bw*bh*.6);x.fillStyle="#f2f2f0";
     for(let i=0;i<N;i++){const px=rr()*bw,py=rr()*bh,L=PO.R[Math.min(PO.h-1,Math.floor(py/s))*PO.w+Math.min(PO.w-1,Math.floor(px/s))];if(rr()<Math.pow(L,1.6)*.6){x.globalAlpha=.35+.6*L;x.beginPath();x.arc(bx+px,by+py,.6+1.3*L,0,6.283);x.fill();}}x.globalAlpha=1;
+    if(PO.T){x.save();x.globalCompositeOperation="multiply";x.drawImage(PO.T,bx,by,bw,bh);x.restore();}
     const sx=RW-72-40,sy=Math.min(760,by+bh-30);drawPlanet(x,sx,sy,36,bits,1);x.textAlign="center";x.fillStyle="#9a9a9a";x.font=F(400,15,MONO);x.fillText(`${TRI_SYM[TRI[up]]} ${TRI_SYM[TRI[lo]]}`,sx,sy+60);}
   else{
   const pcx=RW/2,pcy=500,PR=185;drawPlanet(x,pcx,pcy,PR,bits,1,ring);
@@ -655,7 +658,7 @@ function backLevel(){if(!BB||(S!=="star"&&S!=="end"))return -1;const n=performan
 
 // ── 매 프레임
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S!=="breath"){BPk=0;BP=null;}PL=PLn;PLn=null;if(!(S==="idle"||S==="ask"||S==="say1"||S==="say2"||S==="end"||S==="star")&&(MEM||PST||SC)){MEM=0;PST=0;GUST=0;SC=null;PBOX=null;}const t=now/1000,e=(now-sT)/1000*TSCALE(S);perfTune(now-last0);last0=now;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(TINT&&tg){tg.clearRect(0,0,W,H);TINT=false;}if(S!=="breath"){BPk=0;BP=null;}PL=PLn;PLn=null;if(!(S==="idle"||S==="ask"||S==="say1"||S==="say2"||S==="end"||S==="star")&&(MEM||PST||SC)){MEM=0;PST=0;GUST=0;SC=null;PBOX=null;}const t=now/1000,e=(now-sT)/1000*TSCALE(S);perfTune(now-last0);last0=now;
   VT=t;const fadeA=S==="star"&&e>2.4&&e<3?.06:SC?.07:.045-.012*MEM-.004*PST+(PBOX&&PBOX.m?.09*PBOX.m.e:0);if(GL)glFade(fadeA);else{tx.globalCompositeOperation="destination-out";tx.fillStyle=`rgba(0,0,0,${fadeA})`;tx.fillRect(0,0,W,H);tx.globalCompositeOperation="source-over";}
   g.clearRect(0,0,W,H);CH=(B&&(S==="say1"||S==="day"||S==="cmp"||S==="say2"||S==="breath"||S==="star"))?WCB:WC0;let alpha=.5;if(S!=="breath"&&S!=="star")VOID=null;tx.lineWidth=.8;tx.lineCap="round";
   if(S==="idle"||S==="ask"||S==="say1"||S==="say2"||S==="end"){
@@ -744,7 +747,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S!=="brea
         // 바람괘 자리에서 처음부터 한 화면 가득 크게(혼자 9초쯤) → 글이 들어갈 만큼 조금 작게
         B1=lerp(BB,BT,g2);ty=BT.y+mo.h*BT.s+40*k;
         const sh=ease(ramp(f,1e9,1e9+1)),cw=Math.min(W,H)*.24,B2=boxIn(mo,CXv,CY1,cw,cw*1.3),bs=B1.s+(B2.s-B1.s)*sh,bx=B1.x+(B2.x-B1.x)*sh,by=B1.y+(B2.y-B1.y)*sh;
-        PBOX={s:bs,x:bx,y:by,o:mo};const ce=ease(ramp(f,17.8,19.4));if(ce>0)PBOX.m={e:ce,x:CXv,y:CY1,r:R1};PST=ease(ramp(e,.5,3))*(1-ramp(f,19.2,20.2));MEM=ease(ramp(e,.3,2.6))*(1-ramp(f,17.6,19));
+        PBOX={s:bs,x:bx,y:by,o:mo};{const col=ease(ramp(f,1,4.2))*(1-ramp(f,16.6,17.8));if(col>.01&&tg&&mo.T){tg.globalAlpha=col;tg.drawImage(mo.T,bx,by,mo.w*bs,mo.h*bs);tg.globalAlpha=1;TINT=true;}}const ce=ease(ramp(f,17.8,19.4));if(ce>0)PBOX.m={e:ce,x:CXv,y:CY1,r:R1};PST=ease(ramp(e,.5,3))*(1-ramp(f,19.2,20.2));MEM=ease(ramp(e,.3,2.6))*(1-ramp(f,17.6,19));
         const fa=0;if(fa>0){const pw=mo.w*bs,ph=mo.h*bs,pd=10*k;g.save();g.globalAlpha=fa*.6;g.strokeStyle="#f2f2f0";g.lineWidth=1;g.strokeRect(Math.round(bx-pd)+.5,Math.round(by-pd)+.5,Math.round(pw+pd*2),Math.round(ph+pd*2));g.restore();}}
       else{PST=0;PBOX=null;}
       // 다녀간 사람들의 행성
