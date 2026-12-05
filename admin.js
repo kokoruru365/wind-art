@@ -17,7 +17,7 @@ const css=`#adm{position:fixed;inset:0;z-index:98;background:#000;color:#f2f2f0;
 #adm .st{font-size:14px;margin-top:8px;min-height:20px}`;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 const el=document.createElement("div");el.id="adm";el.innerHTML=`<div class="in">
-<h1>전시 담당자 설정</h1><p>관객에게는 보이지 않는 화면입니다. 설정은 이 기기에 저장됩니다.</p>
+<h1>전시 담당자 설정</h1><p>버전 ${typeof BUILD!=="undefined"?BUILD:""}</p><p>관객에게는 보이지 않는 화면입니다. 설정은 이 기기에 저장됩니다.</p>
 <h2>체험 길이</h2><div class="box">
 <div class="st" id="alN"></div>
 <button id="alFull">전체 · 4~5분</button><button id="alShort">2분</button>

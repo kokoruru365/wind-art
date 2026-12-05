@@ -1,5 +1,5 @@
 // 처음 숨 쉰 날의 바람 · 바람의 선으로 다시 쓴 판
-const tr=$("trail"),fx=$("fx"),g=fx.getContext("2d"),tn=$("tint"),tg=tn?tn.getContext("2d"):null;let TINT=false;
+const tr=$("trail"),fx=$("fx"),g=fx.getContext("2d"),tn=$("tint"),tg=tn?tn.getContext("2d"):null;let TINT=false,COLA=0;const TP=[];
 // ── 점 바람 그리기: WebGL(점 10만 개) · 안 되면 예전 방식
 let GL=null;try{if(!/[?&]gl=0/.test(location.search))GL=tr.getContext("webgl",{alpha:false,antialias:false,preserveDrawingBuffer:true,premultipliedAlpha:false});}catch(e){GL=null;}
 const tx=GL?{strokeStyle:"rgba(242,242,240,.4)",fillStyle:"",lineWidth:1,lineCap:"",globalCompositeOperation:"",setTransform(){},fillRect(){},beginPath(){},moveTo(){},arc(){},fill(){},save(){},restore(){}}:tr.getContext("2d");
@@ -163,11 +163,11 @@ function stepParts(dt,t,base,speed,pull,swirl){const step=speed*K*90*dt,gap=(GL?
   if(!GL)tx.fill();
   // 그림의 밝은 곳에 흰 점을 더 찍어 흑백 점묘로 드러냄
   if(PST>.02&&PBOX){const b=PBOX,bw=b.o.w*b.s,bh=b.o.h*b.s,vx0=Math.max(b.x,0),vy0=Math.max(b.y,0),vw=Math.max(0,Math.min(b.x+bw,W)-vx0),vh=Math.max(0,Math.min(b.y+bh,H)-vy0),n=Math.round(clamp(vw*vh/26,400,11000)*PQ*(b.m?1-.8*b.m.e:1)),M=b.m&&b.m.e>0?b.m:null;if(!GL){tx.fillStyle=`rgba(242,242,240,${.68*PST})`;tx.beginPath();}
-    const LM=b.lm>0&&b.hg?b.lm:0,HG=b.hg,hx0=LM?Math.max(b.x,HG.x0-4):0,hx1=LM?Math.min(b.x+bw,HG.x0+HG.lw+4):0,hy0=LM?Math.max(b.y,HG.y0-2.9*HG.gap):0,hy1=LM?Math.min(b.y+bh,HG.y0+2.9*HG.gap):0,nn=LM?Math.round(n*(1+2*LM)):n;
+    TP.length=0;const LM=b.lm>0&&b.hg?b.lm:0,HG=b.hg,hx0=LM?Math.max(b.x,HG.x0-4):0,hx1=LM?Math.min(b.x+bw,HG.x0+HG.lw+4):0,hy0=LM?Math.max(b.y,HG.y0-2.9*HG.gap):0,hy1=LM?Math.min(b.y+bh,HG.y0+2.9*HG.gap):0,nn=LM?Math.round(n*(1+2*LM)):n;
     for(let i=0;i<nn;i++){const inL=LM&&hx1>hx0&&hy1>hy0&&Math.random()<LM;let x=inL?hx0+Math.random()*(hx1-hx0):(M?b.x+Math.random()*bw:vx0+Math.random()*vw),y=inL?hy0+Math.random()*(hy1-hy0):(M?b.y+Math.random()*bh:vy0+Math.random()*vh);
       if(LM){const q=voidQ(x,y,HG,b.hr,1),keep=(1-LM)+LM*Math.min(1,q*1.6+VQr*.5);if(Math.random()>keep)continue;}
       const L0=paintLum(x,y),L=L0>0?clamp((L0-.22)/.72,0,1):0;if(L>0&&Math.random()<Math.pow(L,1.5)){const r=(.32+.9*L)*gr;
-      if(M){const u=(x-b.x)/bw*2-1,v=(y-b.y)/bh*2-1,du=u*Math.sqrt(Math.max(0,1-v*v/2)),dv=v*Math.sqrt(Math.max(0,1-u*u/2));x+=(M.x+du*M.r-x)*M.e;y+=(M.y+dv*M.r-y)*M.e;}if(GL){if(DOT.n<240000){const o=DOT.n*4;DOT.buf[o]=x;DOT.buf[o+1]=y;DOT.buf[o+2]=r;DOT.buf[o+3]=.68*PST;DOT.n++;}}else{tx.moveTo(x+r,y);tx.arc(x,y,r,0,6.29);}}}
+      if(M){const u=(x-b.x)/bw*2-1,v=(y-b.y)/bh*2-1,du=u*Math.sqrt(Math.max(0,1-v*v/2)),dv=v*Math.sqrt(Math.max(0,1-u*u/2));x+=(M.x+du*M.r-x)*M.e;y+=(M.y+dv*M.r-y)*M.e;}if(COLA>.01&&TP.length<36000)TP.push(x,y,r*1.15);if(GL){if(DOT.n<240000){const o=DOT.n*4;DOT.buf[o]=x;DOT.buf[o+1]=y;DOT.buf[o+2]=r;DOT.buf[o+3]=.68*PST*(1-.8*COLA);DOT.n++;}}else{tx.moveTo(x+r,y);tx.arc(x,y,r,0,6.29);}}}
     if(!GL)tx.fill();}
   if(GL)glDots();}
 
@@ -658,7 +658,7 @@ function backLevel(){if(!BB||(S!=="star"&&S!=="end"))return -1;const n=performan
 
 // ── 매 프레임
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(TINT&&tg){tg.clearRect(0,0,W,H);TINT=false;}if(S!=="breath"){BPk=0;BP=null;}PL=PLn;PLn=null;if(!(S==="idle"||S==="ask"||S==="say1"||S==="say2"||S==="end"||S==="star")&&(MEM||PST||SC)){MEM=0;PST=0;GUST=0;SC=null;PBOX=null;}const t=now/1000,e=(now-sT)/1000*TSCALE(S);perfTune(now-last0);last0=now;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S!=="star"&&(TINT||COLA)){COLA=0;if(tg){tg.clearRect(0,0,W,H);tn.style.opacity=0;}TINT=false;}if(S!=="breath"){BPk=0;BP=null;}PL=PLn;PLn=null;if(!(S==="idle"||S==="ask"||S==="say1"||S==="say2"||S==="end"||S==="star")&&(MEM||PST||SC)){MEM=0;PST=0;GUST=0;SC=null;PBOX=null;}const t=now/1000,e=(now-sT)/1000*TSCALE(S);perfTune(now-last0);last0=now;
   VT=t;const fadeA=S==="star"&&e>2.4&&e<3?.06:SC?.07:.045-.012*MEM-.004*PST+(PBOX&&PBOX.m?.09*PBOX.m.e:0);if(GL)glFade(fadeA);else{tx.globalCompositeOperation="destination-out";tx.fillStyle=`rgba(0,0,0,${fadeA})`;tx.fillRect(0,0,W,H);tx.globalCompositeOperation="source-over";}
   g.clearRect(0,0,W,H);CH=(B&&(S==="say1"||S==="day"||S==="cmp"||S==="say2"||S==="breath"||S==="star"))?WCB:WC0;let alpha=.5;if(S!=="breath"&&S!=="star")VOID=null;tx.lineWidth=.8;tx.lineCap="round";
   if(S==="idle"||S==="ask"||S==="say1"||S==="say2"||S==="end"){
@@ -747,7 +747,11 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(TINT&&tg)
         // 바람괘 자리에서 처음부터 한 화면 가득 크게(혼자 9초쯤) → 글이 들어갈 만큼 조금 작게
         B1=lerp(BB,BT,g2);ty=BT.y+mo.h*BT.s+40*k;
         const sh=ease(ramp(f,1e9,1e9+1)),cw=Math.min(W,H)*.24,B2=boxIn(mo,CXv,CY1,cw,cw*1.3),bs=B1.s+(B2.s-B1.s)*sh,bx=B1.x+(B2.x-B1.x)*sh,by=B1.y+(B2.y-B1.y)*sh;
-        PBOX={s:bs,x:bx,y:by,o:mo};{const col=ease(ramp(f,1,4.2))*(1-ramp(f,16.6,17.8));if(col>.01&&tg&&mo.T){tg.globalAlpha=col;tg.drawImage(mo.T,bx,by,mo.w*bs,mo.h*bs);tg.globalAlpha=1;TINT=true;}}const ce=ease(ramp(f,17.8,19.4));if(ce>0)PBOX.m={e:ce,x:CXv,y:CY1,r:R1};PST=ease(ramp(e,.5,3))*(1-ramp(f,19.2,20.2));MEM=ease(ramp(e,.3,2.6))*(1-ramp(f,17.6,19));
+        PBOX={s:bs,x:bx,y:by,o:mo};{const col=ease(ramp(f,1,4.2))*(1-ramp(f,16.6,17.8));COLA=mo.T?col:0;
+          // 색판: 흔적이 천천히 사라지는 점들(흰색) → 그 위에만 그림의 색을 덮어 칠함(source-atop) → 화면 위에 col만큼 보임
+          if(col>.01&&tg&&mo.T){tg.globalCompositeOperation="destination-out";tg.fillStyle="rgba(0,0,0,.06)";tg.fillRect(0,0,W,H);tg.globalCompositeOperation="source-over";tg.fillStyle="#fff";tg.beginPath();for(let i=0;i<TP.length;i+=3){tg.moveTo(TP[i]+TP[i+2],TP[i+1]);tg.arc(TP[i],TP[i+1],TP[i+2],0,6.29);}tg.fill();
+            tg.globalCompositeOperation="source-atop";tg.drawImage(mo.T,bx,by,mo.w*bs,mo.h*bs);tg.globalCompositeOperation="source-over";tn.style.opacity=col.toFixed(3);TINT=true;}
+          else if(TINT&&tg){tg.clearRect(0,0,W,H);tn.style.opacity=0;TINT=false;}}const ce=ease(ramp(f,17.8,19.4));if(ce>0)PBOX.m={e:ce,x:CXv,y:CY1,r:R1};PST=ease(ramp(e,.5,3))*(1-ramp(f,19.2,20.2));MEM=ease(ramp(e,.3,2.6))*(1-ramp(f,17.6,19));
         const fa=0;if(fa>0){const pw=mo.w*bs,ph=mo.h*bs,pd=10*k;g.save();g.globalAlpha=fa*.6;g.strokeStyle="#f2f2f0";g.lineWidth=1;g.strokeRect(Math.round(bx-pd)+.5,Math.round(by-pd)+.5,Math.round(pw+pd*2),Math.round(ph+pd*2));g.restore();}}
       else{PST=0;PBOX=null;}
       // 다녀간 사람들의 행성

@@ -251,14 +251,16 @@ async function loadToday(pl){const lat=+pl.lat,lon=+pl.lon,isoOf=d=>`${d.getFull
 // 바람: 낮은 바람 + 높은 바람결 + 좌우로 흔들림 · 숨: 공기 소리가 숨 세기를 따라감
 // 괘의 줄: 양은 길게 한 번, 음은 짧게 두 번 · 빈자리가 닫힐 때 고요 · 별: 여섯 줄의 소리가 함께
 let ac=null,master=null,windGain=null,windFilt=null,soundOn=true,rev=null,lowG=null,breathG=null,breathF=null,droneG=null;
+let CONV=null;
+const BUILD="fb-ipad-52";   // 관리 화면에 보이는 버전 (sw.js의 V와 같게)
 function initAudio(){
-  if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+  if(ac)return;try{const AC=window.AudioContext||window.webkitAudioContext;try{ac=new AC({latencyHint:"playback"});}catch(e2){ac=new AC();};}catch(e){return;}
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;comp.connect(ac.destination);
   master=ac.createGain();master.gain.value=soundOn?.7:0;master.connect(comp);
   // 공간의 울림
-  const rl=ac.sampleRate*3.6,ir=ac.createBuffer(2,rl,ac.sampleRate);
+  const rl=Math.round(ac.sampleRate*2.2),ir=ac.createBuffer(2,rl,ac.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<rl;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/rl,3.2);}
-  const conv=ac.createConvolver();conv.buffer=ir;rev=ac.createGain();rev.gain.value=.5;rev.connect(conv);conv.connect(master);
+  const conv=ac.createConvolver();conv.buffer=ir;CONV=conv;rev=ac.createGain();rev.gain.value=.5;rev.connect(conv);conv.connect(master);
   // 바람 재료: 좌우가 다른 부드러운 소음
   const len=ac.sampleRate*4,buf=ac.createBuffer(2,len,ac.sampleRate);
   for(let c=0;c<2;c++){const d=buf.getChannelData(c);let l=0;for(let i=0;i<len;i++){l=l*.97+(Math.random()*2-1)*.03;d[i]=l*6;}}
@@ -311,7 +313,8 @@ function tone(freq,dur,vol,delay,wet){if(!ac||!isFinite(freq)||!isFinite(vol))re
   if(rev){const s=ac.createGain();s.gain.value=wet==null?.8:wet;gn.connect(s);s.connect(rev);}
   [[1,1],[2.01,.18],[3.02,.06]].forEach(([m,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=freq*m;g.gain.value=a;o.connect(g);g.connect(gn);o.start(t);o.stop(t+dur+.1);});}
 const NOTE=[220,247.5,277.2,330,370,440]; // 아래 줄부터 위 줄까지, 맑은 다섯 음
-function lineSound(i,yang){const f=NOTE[Math.max(0,Math.min(5,i))];if(yang)tone(f,4.2,.09);else{tone(f,1.6,.075);tone(f,1.6,.06,.32);}}
+// 마이크 모드에서는 줄 소리를 작게 (스피커 소리가 마이크에 숨으로 잡히지 않게)
+function lineSound(i,yang){const f=NOTE[Math.max(0,Math.min(5,i))],q=mode==="mic"?.45:1;if(yang)tone(f,4.2,.09*q);else{tone(f,1.6,.075*q);tone(f,1.6,.06*q,.32);}}
 // 싱잉볼: 부드럽게 한 번 치고 길게 울림. 배음은 그릇처럼 어긋나 있고, 두 줄이 살짝 어긋나 천천히 일렁임
 function bowl(f0,vol,delay){if(!ac||!isFinite(f0))return;const t=ac.currentTime+(delay||0),out=ac.createGain();out.gain.value=1;out.connect(master);
   if(rev){const s=ac.createGain();s.gain.value=.9;out.connect(s);s.connect(rev);}
@@ -329,7 +332,8 @@ try{Object.assign(CFG,JSON.parse(localStorage.getItem("fb2_cfg")||"{}"));}catch(
 function saveCfg(){try{localStorage.setItem("fb2_cfg",JSON.stringify(CFG));}catch(e){}}
 // ── 숨
 let mode="",touching=false,analyser=null,abuf=null,noise=.01,smooth=0,det=0,inB=false,bStart=0;
-async function useMic(){try{try{if(navigator.audioSession)navigator.audioSession.type="play-and-record";}catch(e){}const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+async function useMic(){try{try{if(navigator.audioSession)navigator.audioSession.type="play-and-record";}catch(e){}const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  try{if(CONV&&rev){rev.disconnect();}}catch(e3){}   // 마이크를 쓰는 동안 잔향을 끊어 소리 장치 부담을 줄임
   const src=ac.createMediaStreamSource(s);analyser=ac.createAnalyser();analyser.fftSize=1024;src.connect(analyser);abuf=new Float32Array(analyser.fftSize);mode="mic";if(ac&&ac.state!=="running")ac.resume().catch(()=>{});return true;}catch(e){return false;}}
 // ── 숨 풍속 센서 (아두이노가 게임패드처럼 연결됨 · 축 값 -1~1 = 0~10 m/s)
 const SENS={on:false,ms:0,peak:0};
