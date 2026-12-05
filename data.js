@@ -252,9 +252,12 @@ async function loadToday(pl){const lat=+pl.lat,lon=+pl.lon,isoOf=d=>`${d.getFull
 // 괘의 줄: 양은 길게 한 번, 음은 짧게 두 번 · 빈자리가 닫힐 때 고요 · 별: 여섯 줄의 소리가 함께
 let ac=null,master=null,windGain=null,windFilt=null,soundOn=true,rev=null,lowG=null,breathG=null,breathF=null,droneG=null;
 let CONV=null;
-const BUILD="fb-ipad-52";   // 관리 화면에 보이는 버전 (sw.js의 V와 같게)
+const BUILD="fb-ipad-53";   // 관리 화면에 보이는 버전 (sw.js의 V와 같게)
 function initAudio(){
   if(ac)return;try{const AC=window.AudioContext||window.webkitAudioContext;try{ac=new AC({latencyHint:"playback"});}catch(e2){ac=new AC();};}catch(e){return;}
+  buildAudio();}
+// 소리 재료와 연결을 지금의 ac 위에 만듦 (처음 한 번, 그리고 마이크를 연 뒤 한 번 더)
+function buildAudio(){
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;comp.connect(ac.destination);
   master=ac.createGain();master.gain.value=soundOn?.7:0;master.connect(comp);
   // 공간의 울림
@@ -333,7 +336,10 @@ function saveCfg(){try{localStorage.setItem("fb2_cfg",JSON.stringify(CFG));}catc
 // ── 숨
 let mode="",touching=false,analyser=null,abuf=null,noise=.01,smooth=0,det=0,inB=false,bStart=0;
 async function useMic(){try{try{if(navigator.audioSession)navigator.audioSession.type="play-and-record";}catch(e){}const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  try{if(CONV&&rev){rev.disconnect();}}catch(e3){}   // 마이크를 쓰는 동안 잔향을 끊어 소리 장치 부담을 줄임
+  // 먼저 만든 소리 장치를 닫고, 마이크와 같은 박자(sampleRate)로 새로 만듦 → 지지직 방지
+  try{const t0=s.getAudioTracks()[0],sr=t0&&t0.getSettings?(t0.getSettings().sampleRate||0):0,old=ac;fanR=null;fanL=null;fanRG=null;fanLG=null;CONV=null;
+    const AC=window.AudioContext||window.webkitAudioContext;let nc=null;try{nc=sr?new AC({sampleRate:sr,latencyHint:"playback"}):new AC({latencyHint:"playback"});}catch(e5){nc=new AC();}
+    ac=nc;buildAudio();try{old&&old.close();}catch(e4){}}catch(e6){}
   const src=ac.createMediaStreamSource(s);analyser=ac.createAnalyser();analyser.fftSize=1024;src.connect(analyser);abuf=new Float32Array(analyser.fftSize);mode="mic";if(ac&&ac.state!=="running")ac.resume().catch(()=>{});return true;}catch(e){return false;}}
 // ── 숨 풍속 센서 (아두이노가 게임패드처럼 연결됨 · 축 값 -1~1 = 0~10 m/s)
 const SENS={on:false,ms:0,peak:0};

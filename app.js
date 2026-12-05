@@ -3,14 +3,14 @@ const tr=$("trail"),fx=$("fx"),g=fx.getContext("2d"),tn=$("tint"),tg=tn?tn.getCo
 // ── 점 바람 그리기: WebGL(점 10만 개) · 안 되면 예전 방식
 let GL=null;try{if(!/[?&]gl=0/.test(location.search))GL=tr.getContext("webgl",{alpha:false,antialias:false,preserveDrawingBuffer:true,premultipliedAlpha:false});}catch(e){GL=null;}
 const tx=GL?{strokeStyle:"rgba(242,242,240,.4)",fillStyle:"",lineWidth:1,lineCap:"",globalCompositeOperation:"",setTransform(){},fillRect(){},beginPath(){},moveTo(){},arc(){},fill(){},save(){},restore(){}}:tr.getContext("2d");
-const DOT={buf:new Float32Array(4*240000),n:0,prog:null,fade:null,vb:null,qb:null};
+const DOT={buf:new Float32Array(4*240000),col:new Float32Array(240000),n:0,prog:null,fade:null,vb:null,qb:null,cb:null};const WHITE=0xF2F2F0;
 function glInit(){const gl=GL;const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;};
   const mk=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);return p;};
-  DOT.prog=mk(`attribute vec4 a;uniform vec2 res;uniform float dpr;varying float al;void main(){vec2 c=a.xy/res*2.0-1.0;gl_Position=vec4(c.x,-c.y,0,1);gl_PointSize=max(1.0,a.z*2.0*dpr+1.0);al=a.w;}`,
-    `precision mediump float;varying float al;void main(){vec2 d=gl_PointCoord*2.0-1.0;float r=dot(d,d);if(r>1.0)discard;gl_FragColor=vec4(0.949,0.949,0.941,al*smoothstep(1.0,0.45,r));}`);
+  DOT.prog=mk(`attribute vec4 a;attribute float k;uniform vec2 res;uniform float dpr;varying float al;varying vec3 cl;void main(){vec2 c=a.xy/res*2.0-1.0;gl_Position=vec4(c.x,-c.y,0,1);gl_PointSize=max(1.0,a.z*2.0*dpr+1.0);al=a.w;float r=floor(k/65536.0);float g=floor((k-r*65536.0)/256.0);float b=k-r*65536.0-g*256.0;cl=vec3(r,g,b)/255.0;}`,
+    `precision mediump float;varying float al;varying vec3 cl;void main(){vec2 d=gl_PointCoord*2.0-1.0;float r=dot(d,d);if(r>1.0)discard;gl_FragColor=vec4(cl,al*smoothstep(1.0,0.45,r));}`);
   DOT.fade=mk(`attribute vec2 q;void main(){gl_Position=vec4(q,0,1);}`,`precision mediump float;uniform vec4 col;void main(){gl_FragColor=col;}`);
   DOT.vb=gl.createBuffer();DOT.qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,DOT.qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER,DOT.vb);gl.bufferData(gl.ARRAY_BUFFER,DOT.buf.byteLength,gl.DYNAMIC_DRAW);gl.enable(gl.BLEND);}
+  gl.bindBuffer(gl.ARRAY_BUFFER,DOT.vb);gl.bufferData(gl.ARRAY_BUFFER,DOT.buf.byteLength,gl.DYNAMIC_DRAW);DOT.cb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,DOT.cb);gl.bufferData(gl.ARRAY_BUFFER,DOT.col.byteLength,gl.DYNAMIC_DRAW);gl.enable(gl.BLEND);}
 if(GL)try{glInit();}catch(e){GL=null;}
 function glClear(){if(!GL)return;GL.viewport(0,0,tr.width,tr.height);GL.clearColor(0,0,0,1);GL.clear(GL.COLOR_BUFFER_BIT);}
 function glFade(f){const gl=GL;gl.useProgram(DOT.fade);gl.bindBuffer(gl.ARRAY_BUFFER,DOT.qb);const q=gl.getAttribLocation(DOT.fade,"q");gl.enableVertexAttribArray(q);gl.vertexAttribPointer(q,2,gl.FLOAT,false,0,0);
@@ -21,6 +21,7 @@ function glFade(f){const gl=GL;gl.useProgram(DOT.fade);gl.bindBuffer(gl.ARRAY_BU
   gl.blendEquation(gl.FUNC_ADD);gl.disableVertexAttribArray(q);}
 function glDots(){const gl=GL;if(!DOT.n)return;gl.useProgram(DOT.prog);gl.bindBuffer(gl.ARRAY_BUFFER,DOT.vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,DOT.buf.subarray(0,DOT.n*4));
   const a=gl.getAttribLocation(DOT.prog,"a");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,4,gl.FLOAT,false,0,0);
+  {const kl=gl.getAttribLocation(DOT.prog,"k");if(kl>=0){gl.bindBuffer(gl.ARRAY_BUFFER,DOT.cb);gl.bufferSubData(gl.ARRAY_BUFFER,0,DOT.col.subarray(0,DOT.n));gl.enableVertexAttribArray(kl);gl.vertexAttribPointer(kl,1,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,DOT.vb);}}
   gl.uniform2f(gl.getUniformLocation(DOT.prog,"res"),W,H);gl.uniform1f(gl.getUniformLocation(DOT.prog,"dpr"),DPR);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.POINTS,0,DOT.n);gl.disableVertexAttribArray(a);DOT.n=0;}
 let W=0,H=0,DPR=1,CXv=0,CYv=0,K=1;
@@ -126,8 +127,9 @@ function paintGet(n,cb){if(!(n>=1&&n<=64))return null;let o=PIM[n];if(o&&o.ok)re
   if(!o){o=PIM[n]={n,ok:false,cbs:[]};const im=new Image();im.onload=()=>{try{const M=700,sc=Math.min(1,M/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*sc)),h=Math.max(1,Math.round(im.height*sc)),c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(im,0,0,w,h);
       const d=x.getImageData(0,0,w,h).data,N=w*h,L=new Float32Array(N),idx=new Uint32Array(N),R=new Float32Array(N);for(let i=0;i<N;i++){L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];idx[i]=i;}
       idx.sort((p,q)=>L[p]-L[q]);for(let i=0;i<N;i++)R[idx[i]]=i/N;
-      let T=null;try{T=document.createElement("canvas");T.width=w;T.height=h;const tx2=T.getContext("2d"),id=tx2.createImageData(w,h),q=id.data;for(let i=0;i<N;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],m=Math.max(r,gg,b,1),k=255/m,sat=v=>Math.max(0,255-(255-v*k)*1.45);q[i*4]=sat(r);q[i*4+1]=sat(gg);q[i*4+2]=sat(b);q[i*4+3]=255;}tx2.putImageData(id,0,0);}catch(e){T=null;}
-      Object.assign(o,{w,h,R,T,ok:true});const cs=o.cbs;o.cbs=[];cs.forEach(f=>{try{f(o);}catch(e){}});}catch(e){}};im.src="paintings/"+String(n).padStart(2,"0")+".jpg";}
+      const PC=new Uint32Array(N);for(let i=0;i<N;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],m=Math.max(r,gg,b,1),k=255/m,s=v=>Math.round(Math.max(0,Math.min(255,255-(255-v*k)*1.12)));PC[i]=(s(r)<<16)|(s(gg)<<8)|s(b);}
+      let T=null;try{T=document.createElement("canvas");T.width=w;T.height=h;const tx2=T.getContext("2d"),id=tx2.createImageData(w,h),q=id.data;for(let i=0;i<N;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],m=Math.max(r,gg,b,1),k=255/m,sat=v=>Math.max(0,255-(255-v*k)*1.12);q[i*4]=sat(r);q[i*4+1]=sat(gg);q[i*4+2]=sat(b);q[i*4+3]=255;}tx2.putImageData(id,0,0);}catch(e){T=null;}
+      Object.assign(o,{w,h,R,T,PC,ok:true});const cs=o.cbs;o.cbs=[];cs.forEach(f=>{try{f(o);}catch(e){}});}catch(e){}};im.src="paintings/"+String(n).padStart(2,"0")+".jpg";}
   if(cb)o.cbs.push(cb);return null;}
 function prevPaint(){const s=STARS[STARS.length-1];if(!s)return null;const o=paintGet(s.n);return o?{o,no:s.no||STARS.length,s}:null;}
 function boxIn(o,cx,cy,mw,mh){const s=Math.min(mw/o.w,mh/o.h);return {s,x:cx-o.w*s/2,y:cy-o.h*s/2,o};}
@@ -158,7 +160,7 @@ function stepParts(dt,t,base,speed,pull,swirl){const step=speed*K*90*dt,gap=(GL?
     if(p.age>1&&p.s>=gap){p.s=0;const life=Math.sin(Math.PI*clamp(p.age/p.life,0,1));let r=(.6+p.sz*1.5)*life*(K*.35+.65)*gr;
       if(MEM>0&&PBOX){const L=paintLum(p.x,p.y),q=L<0?0:Math.pow(L,1.8);r*=1-MEM+MEM*(.45+1.7*q);if(Math.random()>=1-MEM+MEM*(L<0?.01:.02+.98*q))r=0;}
       let hide=!!(PL&&Math.hypot(p.x-PL.x,p.y-PL.y)<PL.R+3);if(!hide&&S==="star"&&PST>.05&&PBOX&&!PBOX.m){const B_=PBOX;if(p.x>B_.x&&p.y>B_.y&&p.x<B_.x+B_.o.w*B_.s&&p.y<B_.y+B_.o.h*B_.s&&Math.random()<.85*PST*(1-.75*MEM))hide=true;}if(!hide&&VOID){const q=voidQ(p.x,p.y,VOID.G,VOID.rows,VOID.k);if(q>0&&Math.random()<q*.99)hide=true;else if(VQr>0)r*=1+.65*VQr;}
-      if(r>.2&&!hide&&!(GH.length&&ghostHit(p.x,p.y))){if(GL){if(DOT.n<240000){const o=DOT.n*4;DOT.buf[o]=p.x;DOT.buf[o+1]=p.y;DOT.buf[o+2]=r;DOT.buf[o+3]=ga*(.55+.45*life);DOT.n++;}}else{tx.moveTo(p.x+r,p.y);tx.arc(p.x,p.y,r,0,6.29);}}}
+      if(r>.2&&!hide&&!(GH.length&&ghostHit(p.x,p.y))){if(GL){if(DOT.n<240000){const o=DOT.n*4;DOT.buf[o]=p.x;DOT.buf[o+1]=p.y;DOT.buf[o+2]=r;DOT.buf[o+3]=ga*(.55+.45*life);DOT.col[DOT.n]=WHITE;DOT.n++;}}else{tx.moveTo(p.x+r,p.y);tx.arc(p.x,p.y,r,0,6.29);}}}
     if(++p.age>p.life||p.x<-10||p.x>W+10||p.y<-10||p.y>H+10)spawn(p,pull>.3);}
   if(!GL)tx.fill();
   // 그림의 밝은 곳에 흰 점을 더 찍어 흑백 점묘로 드러냄
@@ -167,7 +169,7 @@ function stepParts(dt,t,base,speed,pull,swirl){const step=speed*K*90*dt,gap=(GL?
     for(let i=0;i<nn;i++){const inL=LM&&hx1>hx0&&hy1>hy0&&Math.random()<LM;let x=inL?hx0+Math.random()*(hx1-hx0):(M?b.x+Math.random()*bw:vx0+Math.random()*vw),y=inL?hy0+Math.random()*(hy1-hy0):(M?b.y+Math.random()*bh:vy0+Math.random()*vh);
       if(LM){const q=voidQ(x,y,HG,b.hr,1),keep=(1-LM)+LM*Math.min(1,q*1.6+VQr*.5);if(Math.random()>keep)continue;}
       const L0=paintLum(x,y),L=L0>0?clamp((L0-.22)/.72,0,1):0;if(L>0&&Math.random()<Math.pow(L,1.5)){const r=(.32+.9*L)*gr;
-      if(M){const u=(x-b.x)/bw*2-1,v=(y-b.y)/bh*2-1,du=u*Math.sqrt(Math.max(0,1-v*v/2)),dv=v*Math.sqrt(Math.max(0,1-u*u/2));x+=(M.x+du*M.r-x)*M.e;y+=(M.y+dv*M.r-y)*M.e;}if(COLA>.01&&TP.length<36000)TP.push(x,y,r*1.15);if(GL){if(DOT.n<240000){const o=DOT.n*4;DOT.buf[o]=x;DOT.buf[o+1]=y;DOT.buf[o+2]=r;DOT.buf[o+3]=.68*PST*(1-.8*COLA);DOT.n++;}}else{tx.moveTo(x+r,y);tx.arc(x,y,r,0,6.29);}}}
+      if(M){const u=(x-b.x)/bw*2-1,v=(y-b.y)/bh*2-1,du=u*Math.sqrt(Math.max(0,1-v*v/2)),dv=v*Math.sqrt(Math.max(0,1-u*u/2));x+=(M.x+du*M.r-x)*M.e;y+=(M.y+dv*M.r-y)*M.e;}if(!GL&&COLA>.01&&TP.length<36000)TP.push(x,y,r*1.15);if(GL){if(DOT.n<240000){const o=DOT.n*4;DOT.buf[o]=x;DOT.buf[o+1]=y;DOT.buf[o+2]=r;DOT.buf[o+3]=.68*PST*(1+.25*COLA);let kc=WHITE;if(COLA>.01&&b.o.PC){const u=Math.floor((x-b.x)/b.s),v=Math.floor((y-b.y)/b.s);if(u>=0&&v>=0&&u<b.o.w&&v<b.o.h){const c=b.o.PC[v*b.o.w+u],m=COLA;kc=(Math.round(242+(((c>>16)&255)-242)*m)<<16)+(Math.round(242+(((c>>8)&255)-242)*m)<<8)+Math.round(240+((c&255)-240)*m);}}DOT.col[DOT.n]=kc;DOT.n++;}}else{tx.moveTo(x+r,y);tx.arc(x,y,r,0,6.29);}}}
     if(!GL)tx.fill();}
   if(GL)glDots();}
 
@@ -749,7 +751,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S!=="star
         const sh=ease(ramp(f,1e9,1e9+1)),cw=Math.min(W,H)*.24,B2=boxIn(mo,CXv,CY1,cw,cw*1.3),bs=B1.s+(B2.s-B1.s)*sh,bx=B1.x+(B2.x-B1.x)*sh,by=B1.y+(B2.y-B1.y)*sh;
         PBOX={s:bs,x:bx,y:by,o:mo};{const col=ease(ramp(f,1,4.2))*(1-ramp(f,16.6,17.8));COLA=mo.T?col:0;
           // 색판: 흔적이 천천히 사라지는 점들(흰색) → 그 위에만 그림의 색을 덮어 칠함(source-atop) → 화면 위에 col만큼 보임
-          if(col>.01&&tg&&mo.T){tg.globalCompositeOperation="destination-out";tg.fillStyle="rgba(0,0,0,.06)";tg.fillRect(0,0,W,H);tg.globalCompositeOperation="source-over";tg.fillStyle="#fff";tg.beginPath();for(let i=0;i<TP.length;i+=3){tg.moveTo(TP[i]+TP[i+2],TP[i+1]);tg.arc(TP[i],TP[i+1],TP[i+2],0,6.29);}tg.fill();
+          if(!GL&&col>.01&&tg&&mo.T){tg.globalCompositeOperation="destination-out";tg.fillStyle="rgba(0,0,0,.06)";tg.fillRect(0,0,W,H);tg.globalCompositeOperation="source-over";tg.fillStyle="#fff";tg.beginPath();for(let i=0;i<TP.length;i+=3){tg.moveTo(TP[i]+TP[i+2],TP[i+1]);tg.arc(TP[i],TP[i+1],TP[i+2],0,6.29);}tg.fill();
             tg.globalCompositeOperation="source-atop";tg.drawImage(mo.T,bx,by,mo.w*bs,mo.h*bs);tg.globalCompositeOperation="source-over";tn.style.opacity=col.toFixed(3);TINT=true;}
           else if(TINT&&tg){tg.clearRect(0,0,W,H);tn.style.opacity=0;TINT=false;}}const ce=ease(ramp(f,17.8,19.4));if(ce>0)PBOX.m={e:ce,x:CXv,y:CY1,r:R1};PST=ease(ramp(e,.5,3))*(1-ramp(f,19.2,20.2));MEM=ease(ramp(e,.3,2.6))*(1-ramp(f,17.6,19));
         const fa=0;if(fa>0){const pw=mo.w*bs,ph=mo.h*bs,pd=10*k;g.save();g.globalAlpha=fa*.6;g.strokeStyle="#f2f2f0";g.lineWidth=1;g.strokeRect(Math.round(bx-pd)+.5,Math.round(by-pd)+.5,Math.round(pw+pd*2),Math.round(ph+pd*2));g.restore();}}
