@@ -160,9 +160,9 @@ function stepParts(dt,t,base,speed,pull,swirl){const step=speed*K*90*dt,gap=(GL?
     if(++p.age>p.life||p.x<-10||p.x>W+10||p.y<-10||p.y>H+10)spawn(p,pull>.3);}
   if(!GL)tx.fill();
   // 그림의 밝은 곳에 흰 점을 더 찍어 흑백 점묘로 드러냄
-  if(PST>.02&&PBOX){const b=PBOX,bw=b.o.w*b.s,bh=b.o.h*b.s,n=Math.round(clamp(bw*bh/26,400,11000)*PQ*(b.m?1-.8*b.m.e:1)),M=b.m&&b.m.e>0?b.m:null;if(!GL){tx.fillStyle=`rgba(242,242,240,${.68*PST})`;tx.beginPath();}
+  if(PST>.02&&PBOX){const b=PBOX,bw=b.o.w*b.s,bh=b.o.h*b.s,vx0=Math.max(b.x,0),vy0=Math.max(b.y,0),vw=Math.max(0,Math.min(b.x+bw,W)-vx0),vh=Math.max(0,Math.min(b.y+bh,H)-vy0),n=Math.round(clamp(vw*vh/26,400,11000)*PQ*(b.m?1-.8*b.m.e:1)),M=b.m&&b.m.e>0?b.m:null;if(!GL){tx.fillStyle=`rgba(242,242,240,${.68*PST})`;tx.beginPath();}
     const LM=b.lm>0&&b.hg?b.lm:0,HG=b.hg,hx0=LM?Math.max(b.x,HG.x0-4):0,hx1=LM?Math.min(b.x+bw,HG.x0+HG.lw+4):0,hy0=LM?Math.max(b.y,HG.y0-2.9*HG.gap):0,hy1=LM?Math.min(b.y+bh,HG.y0+2.9*HG.gap):0,nn=LM?Math.round(n*(1+2*LM)):n;
-    for(let i=0;i<nn;i++){const inL=LM&&hx1>hx0&&hy1>hy0&&Math.random()<LM;let x=inL?hx0+Math.random()*(hx1-hx0):b.x+Math.random()*bw,y=inL?hy0+Math.random()*(hy1-hy0):b.y+Math.random()*bh;
+    for(let i=0;i<nn;i++){const inL=LM&&hx1>hx0&&hy1>hy0&&Math.random()<LM;let x=inL?hx0+Math.random()*(hx1-hx0):(M?b.x+Math.random()*bw:vx0+Math.random()*vw),y=inL?hy0+Math.random()*(hy1-hy0):(M?b.y+Math.random()*bh:vy0+Math.random()*vh);
       if(LM){const q=voidQ(x,y,HG,b.hr,1),keep=(1-LM)+LM*Math.min(1,q*1.6+VQr*.5);if(Math.random()>keep)continue;}
       const L0=paintLum(x,y),L=L0>0?clamp((L0-.22)/.72,0,1):0;if(L>0&&Math.random()<Math.pow(L,1.5)){const r=(.32+.9*L)*gr;
       if(M){const u=(x-b.x)/bw*2-1,v=(y-b.y)/bh*2-1,du=u*Math.sqrt(Math.max(0,1-v*v/2)),dv=v*Math.sqrt(Math.max(0,1-u*u/2));x+=(M.x+du*M.r-x)*M.e;y+=(M.y+dv*M.r-y)*M.e;}if(GL){if(DOT.n<240000){const o=DOT.n*4;DOT.buf[o]=x;DOT.buf[o+1]=y;DOT.buf[o+2]=r;DOT.buf[o+3]=.68*PST;DOT.n++;}}else{tx.moveTo(x+r,y);tx.arc(x,y,r,0,6.29);}}}
@@ -726,7 +726,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S!=="brea
     if(hint){if(lines.length>0){g.fillStyle="rgba(242,242,240,.62)";g.font=`400 ${15*k}px ${SANS}`;}for(let i=0;i<2;i++)g.fillText(hint,CXv,hy);}
     g.restore();g.textAlign="left";
     
-    windSound(.05+P*.22,300+P*500);breathSound(lines.length<6?Math.max(det,mode==="touch"&&touching?.55:0):0);
+    windSound(mode==="mic"?.05:.05+P*.22,mode==="mic"?320:300+P*500);breathSound(lines.length<6?Math.max(det,mode==="touch"&&touching?.55:0):0);
     if(!inB&&lines.length<6){breathIdle+=dt;if(breathIdle>(SHORT()?15:35)){while(lines.length<6)addLine(Math.random()<.5?3:1,true);}}}
   else if(S==="star"){const G0=hexGeo(),col=ease(ramp(e,0,2.4));
     VOID=e<3.2?{G:G0,rows:voidRows(now,true),k:1-ease(ramp(e,.6,3))}:null;
@@ -740,7 +740,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S!=="brea
       // 그림이 없으면(사진을 못 읽음): 예전처럼 큰 행성
       const k=clamp(K,.75,1.3),mo=paintGet(gua(lines).n),R0=Math.min(W,H)*.2,R1=Math.min(W,H)*.055,Rf=(4.5+myStar.d*4)*clamp(K,.8,1.4),riseY=Math.max(R0*1.7+34,H*.3),CY1=H*.33;
       let B1=null,ty=riseY+R0*1.6+30*k;
-      if(mo){const BB=boxIn(mo,CXv,H*.47,W*.9,H*.84),BT=boxIn(mo,CXv,H*.33,W*.8,H*.52),g2=ease(ramp(f,7,8.5)),lerp=(p,q,u)=>({s:p.s+(q.s-p.s)*u,x:p.x+(q.x-p.x)*u,y:p.y+(q.y-p.y)*u});
+      if(mo){const BC=boxIn(mo,CXv,H/2,W,H),cs_=Math.min(Math.max(W/mo.w,H/mo.h),BC.s*2.5),BB={s:cs_,x:CXv-mo.w*cs_/2,y:H/2-mo.h*cs_/2},BT=boxIn(mo,CXv,H*.33,W*.8,H*.52),g2=ease(ramp(f,7,8.5)),lerp=(p,q,u)=>({s:p.s+(q.s-p.s)*u,x:p.x+(q.x-p.x)*u,y:p.y+(q.y-p.y)*u});
         // 바람괘 자리에서 처음부터 한 화면 가득 크게(혼자 9초쯤) → 글이 들어갈 만큼 조금 작게
         B1=lerp(BB,BT,g2);ty=BT.y+mo.h*BT.s+40*k;
         const sh=ease(ramp(f,1e9,1e9+1)),cw=Math.min(W,H)*.24,B2=boxIn(mo,CXv,CY1,cw,cw*1.3),bs=B1.s+(B2.s-B1.s)*sh,bx=B1.x+(B2.x-B1.x)*sh,by=B1.y+(B2.y-B1.y)*sh;

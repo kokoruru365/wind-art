@@ -284,7 +284,7 @@ function initAudio(){
 //   기준음(늘 같은 크기) + 세기음(바람이 셀수록 커짐). 모빌의 아두이노가 두 소리의 비율을 읽어 선풍기 세기로 바꿈
 //   (비율을 쓰므로 모빌까지의 거리나 아이패드 소리 크기가 달라도 같은 세기로 읽힘). "소리 끔"이어도 선풍기 신호는 나감
 const FAN_BANDS={high:[17000,18000],mid:[14000,15000]};let fanR=null,fanL=null,fanRG=null,fanLG=null,fanTestEnd=0;
-function fanSet(L){if(!ac)return;const on=!!CFG.fan||performance.now()<fanTestEnd,t=ac.currentTime;
+function fanSet(L){if(!ac)return;const on=(!!CFG.fan||performance.now()<fanTestEnd)&&!(mode==="mic"&&(S==="breath"||S==="say2")),t=ac.currentTime;   // 마이크로 숨 쉬는 동안은 선풍기 신호음도 끔
   if(!on){if(fanRG){fanRG.gain.setTargetAtTime(0,t,.1);fanLG.gain.setTargetAtTime(0,t,.1);}return;}
   if(!fanR){const mk=()=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";g.gain.value=0;o.connect(g);g.connect(ac.destination);o.start();return [o,g];};[fanR,fanRG]=mk();[fanL,fanLG]=mk();}
   const [fr,fl]=FAN_BANDS[CFG.fanBand]||FAN_BANDS.high,v=Math.max(.02,Math.min(1,+CFG.fanVol||.3))*.5;
@@ -303,8 +303,9 @@ function unlockAudio(){try{if(navigator.audioSession&&mode!=="mic")navigator.aud
   if(ac){try{const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0);}catch(e){}}}
 ["pointerdown","touchend","keydown","click"].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ac&&ac.state!=="running")ac.resume().catch(()=>{});});
-function breathSound(lv){if(!ac||!breathG)return;const t=ac.currentTime;lv=Math.max(0,Math.min(1,lv||0));
-  breathG.gain.setTargetAtTime(lv*.5,t,.06);breathF.frequency.setTargetAtTime(500+lv*1100,t,.1);droneG.gain.setTargetAtTime(lv*.05,t,.4);}
+// 마이크 모드에서는 숨의 공기 소리를 내지 않음 (스피커 소리가 마이크로 되돌아가 지지직거리지 않게) · 낮은 울림만 아주 작게
+function breathSound(lv){if(!ac||!breathG)return;const t=ac.currentTime;lv=Math.max(0,Math.min(1,lv||0));const mic=mode==="mic";
+  breathG.gain.setTargetAtTime(mic?0:lv*.5,t,.06);breathF.frequency.setTargetAtTime(500+lv*1100,t,.1);droneG.gain.setTargetAtTime(lv*.05,t,.4);}
 function tone(freq,dur,vol,delay,wet){if(!ac||!isFinite(freq)||!isFinite(vol))return;const t=ac.currentTime+(delay||0),gn=ac.createGain();
   gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.03);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);gn.connect(master);
   if(rev){const s=ac.createGain();s.gain.value=wet==null?.8:wet;gn.connect(s);s.connect(rev);}
