@@ -6,3 +6,5 @@
 *.zip
 .vscode/
 *.md
+주역작/
+.claude/
