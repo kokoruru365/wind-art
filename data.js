@@ -252,7 +252,7 @@ async function loadToday(pl){const lat=+pl.lat,lon=+pl.lon,isoOf=d=>`${d.getFull
 // 괘의 줄: 양은 길게 한 번, 음은 짧게 두 번 · 빈자리가 닫힐 때 고요 · 별: 여섯 줄의 소리가 함께
 let ac=null,master=null,windGain=null,windFilt=null,soundOn=true,rev=null,lowG=null,breathG=null,breathF=null,droneG=null;
 let CONV=null;
-const BUILD="fb-ipad-53";   // 관리 화면에 보이는 버전 (sw.js의 V와 같게)
+const BUILD="fb-ipad-56";   // 관리 화면에 보이는 버전 (sw.js의 V와 같게)
 function initAudio(){
   if(ac)return;try{const AC=window.AudioContext||window.webkitAudioContext;try{ac=new AC({latencyHint:"playback"});}catch(e2){ac=new AC();};}catch(e){return;}
   buildAudio();}

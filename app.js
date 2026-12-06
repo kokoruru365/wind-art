@@ -310,7 +310,7 @@ let mapMode=true;function setMapMode(){mapMode=true;$("findWrap").classList.remo
 $("mapToggle").onclick=()=>{lastAct=performance.now();setMapMode(!mapMode);};
 function drawCities(){if($("mapL")&&PICK&&mapMode)$("mapL").textContent=PICK.name=placeName(PICK.lat,PICK.lon);$("placeQ").placeholder=L_("도시 이름 · Seoul","City name · 서울");setMapMode(mapMode);if($("placeQ").value)showPlaces();}
 let step="name";
-function showStep(s){step=s;document.querySelectorAll("#ask section").forEach(e=>e.classList.toggle("hidden",e.dataset.s!==s));if(s==="date"||s==="time")placeDrums();}
+function showStep(s){step=s;if(typeof cityDone==="function")cityDone(null);document.querySelectorAll("#ask section").forEach(e=>e.classList.toggle("hidden",e.dataset.s!==s));if(s==="date"||s==="time")placeDrums();}
 function startFlow(){if(S!=="idle")return;initAudio();if(ac&&ac.state==="suspended")ac.resume();$("name").value="";["by","bm","bd"].forEach(i=>{$(i).value="";$(i).classList.toggle("cur",i==="by");});REW={y:NOW_Y,tgt:NOW_Y,v:0};PICK=null;$("mapL").textContent="";$("mapGo").style.visibility="hidden";$("placeQ").value="";$("placeList").innerHTML="";$("placeX").parentNode.classList.remove("has");setMapMode(false);mapReset();NOW=null;RINGS=null;BIRTH_H=null;["y","m","d","h"].forEach(k=>{if(DR[k])DR[k].i=-1;});go("ask");showStep("date");}
 function checkDate(){const y=+$("by").value,m=+$("bm").value,d=+$("bd").value,now=new Date(),dt=new Date(y,m-1,d);
   if(!(y>=1940&&dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d&&dt<new Date(now-7*864e5))){$("dHint").textContent=L_("1940년부터 일주일 전까지의 날짜를 넣어 주세요","Enter a date from 1940 up to a week ago");$("dHint").classList.add("err");return null;}
@@ -356,20 +356,26 @@ $("map").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation
   if(y<M.HD){if(M.z>.5){PICK=null;CAND=null;clearTimeout(pickGo.tm);$("mapGo").style.visibility="hidden";$("mapL").textContent="";syncQ("");mapFly(0);}return;}
   // 큰 원 가까이 누르면 그 도시를 바로 고름
   const near=(list,rad)=>{let best=null,bd=rad;for(const p of list){const [px,py]=M.toXY(p[1],p[2]),d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=p;}}return best;};
-  if(M.z<.15){const p=near(WPLACES,20);if(p){tapCity(p);return;}}
+  // 세계 화면에서 한반도 쪽을 누르면 (베이징·도쿄보다 한반도가 가까우면) 한반도로 날아감: 서울을 누르려다 베이징이 골라지지 않게
+  if(M.z<.15){const [kx0,ky0]=M.toXY(36.4,127.8),dK=Math.hypot(kx0-x,ky0-y),p=near(WPLACES,20);
+    if(dK<16||(p&&(()=>{const [px,py]=M.toXY(p[1],p[2]);return dK<Math.hypot(px-x,py-y);})())){mapFly(1);return;}
+    if(p){tapCity(p);return;}}
   if(M.z<.9){mapFly(1);return;}   // 세계 화면에서 다른 곳을 누르면 한반도로 날아감
   {const p=near(KBIG_P,22);if(p){tapCity(p);return;}}
   const [la,lo]=M.toLL(x,y);
   if(!(la>32.5&&la<43.5&&lo>123.5&&lo<132))return;const lb=placeLabel(la,lo);pickT=performance.now();PICK={lat:+la.toFixed(3),lon:+lo.toFixed(3),name:placeName(la,lo),ko:lb.ko,en:lb.en,t:pickT};
   $("mapL").textContent=PICK.name;syncQ(PICK.name);$("mapGo").style.visibility="visible";clearTimeout(pickGo.tm);pickGo.tm=setTimeout(pickGo,3500);});
 $("mapGo").onclick=()=>pickGo();
-async function pickGo(){clearTimeout(pickGo.tm);if(!PICK||loading||S!=="ask"||step!=="city")return;loading=true;$("mapGo").style.visibility="hidden";$("placeList").innerHTML="";$("cHint").textContent=L_(`${PICK.name} · 그날의 바람을 불러오는 중…`,`${PICK.name} · bringing back that day's wind…`);
+// 도시를 다 고르면 지도와 찾기 칸을 거두고, 고른 도시 이름만 가운데에 남김 (또 입력해야 하나 헷갈리지 않게)
+function cityDone(name,line){const sec=document.querySelector('#ask section[data-s="city"]'),h=$("cHint");if(name==null){sec.classList.remove("picked");h.textContent="";return;}
+  sec.classList.add("picked");h.textContent="";const n=document.createElement("span");n.className="cn serif";n.textContent=name;const l=document.createElement("span");l.className="cl";l.textContent=line;h.append(n,l);}
+async function pickGo(){clearTimeout(pickGo.tm);if(!PICK||loading||S!=="ask"||step!=="city")return;loading=true;$("mapGo").style.visibility="hidden";$("placeList").innerHTML="";cityDone(PICK.name,L_("그날의 바람을 불러오는 중…","bringing back that day's wind…"));
   const P0=PICK;P0.loading=true;mapFly(P0.w?0:1);const date=checkDate()||"1985-03-14";
   // 태어난 날의 바람 + 그 뒤 해마다 생일의 바람 + 오늘 같은 자리의 바람을 함께 불러옴
   const [r,nw]=await Promise.all([loadBirth(date,PICK,true),loadToday(PICK).catch(()=>null)]);B=r.b;WCB=windChar(B);
   RINGS=B.real&&B.ringsReal&&!B.stored?r.rings:null;NOW=B.real&&nw?nw:null;   // 둘 다 실제 기록일 때만 견줌
   // 카드에 그날 24시간 바람의 선과 평균 숫자를 새긴 뒤, 잠깐 보여 주고 넘어감
-  P0.loading=false;P0.hours=B.hours.slice();P0.avg=B.hours.reduce((a,v)=>a+v,0)/B.hours.length;$("cHint").textContent="";
+  P0.loading=false;P0.hours=B.hours.slice();P0.avg=B.hours.reduce((a,v)=>a+v,0)/B.hours.length;cityDone(P0.name,L_(`그날의 평균 바람 ${P0.avg.toFixed(1)} m/s`,`avg wind that day ${P0.avg.toFixed(1)} m/s`));
   const wait=Math.max(0,P0.t-performance.now())+(SHORT()?1200:2200);await new Promise(res=>setTimeout(res,wait));loading=false;
   if(S!=="ask"||step!=="city"||PICK!==P0)return;
   lines=[];myStar=null;breathIdle=0;intro1();}
@@ -389,7 +395,7 @@ function say(lab,title,sub,btns,auto,autoFn){clearTimeout(say.tm);(say.tl||[]).f
   say.tl.push(setTimeout(()=>btns.forEach(b=>{const e=document.createElement("button");e.className="btn"+(b.ghost?" ghost":"");e.innerHTML=b.t;e.onclick=()=>{clearTimeout(say.tm);say.tl.forEach(clearTimeout);b.fn();};$("sB").appendChild(e);}),tB));
   if(auto)say.tm=setTimeout(autoFn,Math.max(auto,t0));}
 function intro1(){go("say1");const d=new Date(B.date+"T00:00:00");
-  say("",L_("당신이 처음 숨 쉰 날의 바람","The wind on the day of your first breath"),`${fmtDate(d)}${BIRTH_H!=null?" "+hourName(BIRTH_H):""}, ${B.city} · ${windWord(WCB)}${B.real?(B.stored&&B.storeCity&&B.storeCity!==B.city?L_(` · ${B.storeCity}의 기록`,` · record from ${B.storeCity}`):""):L_(" · 날짜로 그린 바람"," · drawn from the date")}`,
+  say("",L_("당신이 처음 숨 쉰 날의 바람","The wind on the day of your first breath"),`${fmtDate(d)}${BIRTH_H!=null?" "+hourName(BIRTH_H):""}, ${B.city} · ${windWord(WCB)} · ${L_("그날 24시간의 바람이 지금 다시 붑니다","those 24 hours of wind blow again now")}${B.real?(B.stored&&B.storeCity&&B.storeCity!==B.city?L_(` · ${B.storeCity}의 기록`,` · record from ${B.storeCity}`):""):L_(" · 날짜로 그린 바람"," · drawn from the date")}`,
     [{t:L_("바람 보기","See the wind"),fn:()=>go("day")}],SHORT()?2500:6000,()=>go("day"));}
 // 2분 모드: 숨 쉬는 방법을 고르지 않고 바로 시작 (센서 → 마이크 → 안 되면 화면 누르기)
 // 마이크를 열지 못하면(권한 거절·마이크 없음) 화면 누르기로 바뀌고, 숨 화면 아래에 그 사실을 한 줄로 알림

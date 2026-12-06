@@ -1,6 +1,6 @@
 // 처음 숨 쉰 날의 바람 · 아이패드 판 오프라인 저장
 // 작품 파일은 기기에 담아 두고, 바람 기록(Open-Meteo)은 저장하지 않고 그대로 인터넷에서 받는다.
-const V="fb-ipad-53";
+const V="fb-ipad-56";
 const FILES=["./","./index.html","./app.js","./data.js","./admin.js","./qrcode.js","./artworks.js","./manifest.webmanifest","./icon-180.png","./icon-512.png"];
 // 괘의 그림 사진(paintings/01.jpg ~ 64.jpg)도 있는 것만 담아 둠 (없는 번호는 건너뜀)
 const PAINT=Array.from({length:64},(_,i)=>"./paintings/"+String(i+1).padStart(2,"0")+".jpg");
