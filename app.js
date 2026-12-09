@@ -203,7 +203,7 @@ function idleCycle(){const id=idleCycle.id=(idleCycle.id||0)+1,el=$("idleLine");
     el.textContent=t;el.className="serif"+(cls?" "+cls:"");requestAnimationFrame(()=>requestAnimationFrame(()=>el.style.opacity=1));
     setTimeout(()=>{if(idleCycle.id===id)el.style.opacity=0;},800+hold);setTimeout(next,800+hold+900);};
   el.style.opacity=0;setTimeout(next,IDLEP==="welcome"?WDELAY:300);}
-function go(s){S=s;if(s==="idle"&&(CFG.lang==="ko"||CFG.lang==="en")&&LANG!==CFG.lang&&typeof applyLang==="function"){LANG=CFG.lang;applyLang();}if(s!=="end")$("buyQ").classList.add("hidden");if(!(s==="idle"||s==="ask"||s==="say1"||s==="day"||s==="say2"))GH.length=0;sT=performance.now();lastAct=sT;$("back").classList.toggle("hidden",s!=="ask");
+function go(s){S=s;if(s==="idle"&&(CFG.lang==="ko"||CFG.lang==="en")&&LANG!==CFG.lang&&typeof applyLang==="function"){LANG=CFG.lang;applyLang();}if(s!=="end"){$("buyQ").classList.add("hidden");$("guaQ").classList.add("hidden");}if(!(s==="idle"||s==="ask"||s==="say1"||s==="day"||s==="say2"))GH.length=0;sT=performance.now();lastAct=sT;$("back").classList.toggle("hidden",s!=="ask");
   $("topL").textContent=B&&s!=="idle"&&s!=="ask"?`${B.date.replaceAll("-",".")}  ${B.city}`:"";$("corner").textContent="";$("cornerR").textContent="";
   if(s==="idle"){setLayer("idle");loadStars();IDLEP="empty";emptyT=performance.now();WAUTO=0;WDELAY=300;idleCycle();}
   else if(s==="ask")setLayer("ask");else if(s==="say1"||s==="say2")setLayer("say");else if(s==="end")setLayer("end");else setLayer(null);}
@@ -383,9 +383,9 @@ let loading=false;
 
 // ── 설명 (한 장씩)
 // 글은 한 줄씩: 한 줄이 떠오르고, 잠깐 머물고, 사라진 뒤 다음 줄 (줄은 <br> 또는 " · " 로 나눔)
-function say(lab,title,sub,btns,auto,autoFn){clearTimeout(say.tm);(say.tl||[]).forEach(clearTimeout);say.tl=[];
+function say(lab,title,sub,btns,auto,autoFn,sp=1){clearTimeout(say.tm);(say.tl||[]).forEach(clearTimeout);say.tl=[];
   const T=$("sT"),lines=[title,...String(sub||"").split(/<br\s*\/?>|\s·\s/)].map(s=>s.trim()).filter(Boolean),FD=500,
-    per=ln=>(SHORT()?900:1300)+Math.min(1500,ln.replace(/<[^>]*>/g,"").length*(SHORT()?22:35)),keep=btns.length>0;
+    per=ln=>((SHORT()?900:1300)+Math.min(1500,ln.replace(/<[^>]*>/g,"").length*(SHORT()?22:35)))*sp,keep=btns.length>0;
   $("sL").textContent=lab;$("sS").innerHTML="";$("sB").innerHTML="";T.style.transition=`opacity ${FD}ms ease`;T.style.opacity=0;
   let t0=0;lines.forEach((ln,i)=>{const d=per(ln),last=i===lines.length-1;
     say.tl.push(setTimeout(()=>{T.innerHTML=ln;T.style.fontSize=i?"clamp(18px,2.7vw,28px)":"";T.style.color=i?"#d8d8d6":"";requestAnimationFrame(()=>requestAnimationFrame(()=>T.style.opacity=1));},t0));
@@ -402,10 +402,10 @@ function intro1(){go("say1");const d=new Date(B.date+"T00:00:00");
 let MICFAIL=false;
 async function breathNow(){if(S!=="say2")return;if(TOUCH_ONLY()){mode="touch";MICFAIL=false;go("breath");return;}if(pollSensor())mode="sensor";else if(CFG.breathIn==="quiet")mode="touch";else{const ok=analyser?true:await useMic().catch(()=>false);mode=ok?"mic":"touch";MICFAIL=!ok;}if(S==="say2")go("breath");}
 function intro2(){go("say2");
-  if(SHORT()){say("",L_("여섯 번, 숨을 내쉬세요","Breathe out six times"),L_("끝까지 닿으면 이어진 줄, 중간에 멈추면 끊긴 줄","Reach the end for an unbroken line; stop midway for a broken one"),[],2500,breathNow);return;}
+  if(SHORT()){say("",L_("여섯 번, 숨을 내쉬세요","Breathe out six times"),L_("끝까지 닿으면 이어진 줄, 중간에 멈추면 끊긴 줄","Reach the end for an unbroken line; stop midway for a broken one"),[],2500,breathNow,.65);return;}
   say("",L_("여섯 번, 숨을 내쉬세요","Breathe out six times"),L_("숨이 바람을 밀어내며 줄을 새깁니다.<br>줄 끝까지 닿으면 이어진 줄, 중간에 멈추면 끊긴 줄이 돼요.","Your breath pushes the wind aside and carves a line.<br>Reach the end and it stays unbroken; stop midway and it breaks."),
     TOUCH_ONLY()?[{t:L_("화면을 눌러서","Press the screen"),fn:()=>{mode="touch";go("breath");}}]:[...(pollSensor()?[{t:L_("숨구멍에 숨 쉬기","Breathe into the breath hole"),fn:()=>{mode="sensor";go("breath");}}]:[]),...(CFG.breathIn==="quiet"?[]:[{t:L_("마이크로 숨 쉬기","Breathe into the microphone"),fn:async()=>{const ok=analyser?true:await useMic();if(ok)mode="mic";else{mode="touch";}MICFAIL=!ok;go("breath");}}]),{t:L_("화면을 눌러서","Press the screen"),ghost:true,fn:()=>{mode="touch";go("breath");}}],
-    30000,()=>{mode=TOUCH_ONLY()?"touch":pollSensor()?"sensor":analyser&&CFG.breathIn!=="quiet"?"mic":"touch";go("breath");});}
+    30000,()=>{mode=TOUCH_ONLY()?"touch":pollSensor()?"sensor":analyser&&CFG.breathIn!=="quiet"?"mic":"touch";go("breath");},.65);}
 
 // ── 바람으로 된 괘
 let HEXC=null;
@@ -641,6 +641,25 @@ $("buy").onclick=()=>{const u=$("buy").dataset.url;if(!u)return;lastAct=performa
     c.width=c.height=(n+8)*cs;x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.fillStyle="#000";
     for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+4)*cs,(r+4)*cs,cs,cs);}catch(e){return;}
   $("buyQ").classList.remove("hidden");};
+// 끝 카드의 "이 괘 자세히 보기": 괘의 모양(위·아래 소성괘), 이야기, 오늘 해 볼 일, 질문 (점괘가 아닌 상징으로)
+const TRI_K=[["건","乾","하늘","☰"],["진","震","우레","☳"],["감","坎","물","☵"],["간","艮","산","☶"],["곤","坤","땅","☷"],["손","巽","바람","☴"],["리","離","불","☲"],["태","兌","못","☱"]];
+const iga=w=>w+((w.charCodeAt(w.length-1)-44032)%28?"이":"가");
+const TRI_E=["Heaven","Thunder","Water","Mountain","Earth","Wind","Fire","Lake"];
+function showGua(){if(!lines||lines.length<6)return;lastAct=performance.now();const G=gua(lines),T=gtx(G.n),R=GT[G.n]||GT[String(G.n)],
+  lo=TRI[lines.slice(0,3).map(l=>l.yang?1:0).join("")],up=TRI[lines.slice(3,6).map(l=>l.yang?1:0).join("")],U=TRI_K[up],D=TRI_K[lo],en=LANG==="en";
+  $("gBars").innerHTML=lines.slice().reverse().map(l=>l.yang?'<i class="y"></i>':'<i class="n"><s></s><s></s></i>').join("");
+  $("gNo").textContent=en?`HEXAGRAM ${G.n} / 64`:`제${G.n}괘 · 64괘 가운데`;$("gName").textContent=`${T.name} ${T.ch}`;$("gTitle").textContent=T.title;
+  $("gShape").textContent=en?`${TRI_E[up]} ${U[3]} above, ${TRI_E[lo]} ${D[3]} below.`:(up===lo?`위도 ${U[2]}(${U[0]} ${U[3]}), 아래도 ${D[2]}(${D[0]} ${D[3]}). ${iga(U[2])} 두 번 겹친 모양이에요.`:`위에는 ${U[2]}(${U[0]} ${U[3]}), 아래에는 ${D[2]}(${D[0]} ${D[3]}). ${D[2]} 위에 ${iga(U[2])} 놓인 모양이에요.`);
+  const E=typeof GDETAIL!=="undefined"&&GDETAIL[G.n]?GDETAIL[G.n][en?"en":"ko"]:null,box=$("gDet");box.textContent="";
+  const add=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;box.appendChild(e);};
+  if(E){add("h4",E.t);add("blockquote",E.q);E.b.forEach(p=>add("p",p));add("p",E.last,"last");}else add("p",T.line);
+  $("gShape").parentNode.classList.toggle("hidden",!!E);   // 에세이에 괘의 모양 풀이가 들어 있으면 따로 보여 주지 않음
+  $("gDo").textContent=en?"":(R?R[3]:"");$("gDo").parentNode.classList.toggle("hidden",en||!R||!R[3]);$("gQ").textContent=T.q;
+  [["gShapeL","괘의 모양","The shape"],["gDetL","이 괘의 이야기","About this hexagram"],["gDoL","오늘 해 볼 한 가지","One thing to try"],["gQL","나에게 묻기","A question for you"],["gNote","괘는 점괘가 아닌 상징입니다","The hexagram is a symbol, not a fortune"],["guaX","닫기","Close"]].forEach(([id,k,e])=>$(id).textContent=en?e:k);
+  $("guaQ").scrollTop=0;$("guaQ").classList.remove("hidden");}
+$("more").onclick=showGua;
+$("guaX").onclick=()=>{lastAct=performance.now();$("guaQ").classList.add("hidden");};
+$("guaQ").addEventListener("scroll",()=>{lastAct=performance.now();},{passive:true});
 $("buyX").onclick=()=>{lastAct=performance.now();$("buyQ").classList.add("hidden");};
 
 // ── 소리
@@ -786,7 +805,7 @@ if(!openCard()){addEventListener("resize",resize);resize();loadStars();go("idle"
 // ── 한국어 / English 버튼
 const STATIC=[["#idle h1","처음 숨 쉰 날의 바람","The Wind of Your First Breath"],["#idle .sub","숨을 내쉬거나 화면을 누르세요","Breathe out or touch the screen"],
  ['[data-s="name"] .lab',"이름","Name"],['[data-s="name"] .hint',"비워 두어도 괜찮아요","You may leave it blank"],['[data-s="date"] .lab',"언제 태어났나요?","When were you born?"],['[data-s="time"] .lab',"몇 시에 태어났나요?","What time were you born?"],['#dNote',"이 날짜와 태어난 곳으로 그날의 바람 기록을 불러옵니다. 아무것도 저장하지 않아요.","We use your date and place only to bring back that day's wind. Nothing is stored."],['#tNote',"시각을 알면, 그 시간의 바람이 당신의 첫 숨이 됩니다.","If you know the hour, that hour's wind becomes your first breath."],['#dateGo',"다음","Continue"],['#timeGo',"다음","Continue"],['#timeSkip',"모름 · 건너뛰기","Not sure · skip"],
- ['[data-s="city"] .lab',"어디에서 태어났나요?","Where were you born?"],['#mapT',"어디에서 태어났나요?","Where were you born?"],['#mapGo',"여기예요","Here"],['#idle .poem',"바람은 그날 하늘이 쉰 숨. 지금 당신의 숨이 그 위에 괘를 새깁니다.","The wind was the sky's breath that day. Your breath now carves a hexagram into it."],["#save","이미지 저장","Save image"],["#again","처음으로","Start over"],
+ ['[data-s="city"] .lab',"어디에서 태어났나요?","Where were you born?"],['#mapT',"어디에서 태어났나요?","Where were you born?"],['#mapGo',"여기예요","Here"],['#more',"이 괘 자세히 보기","More about this hexagram"],['#idle .poem',"바람은 그날 하늘이 쉰 숨. 지금 당신의 숨이 그 위에 괘를 새깁니다.","The wind was the sky's breath that day. Your breath now carves a hexagram into it."],["#save","이미지 저장","Save image"],["#again","처음으로","Start over"],
  ["#artK","이 괘의 그림","The painting of this hexagram"],["#buy","구매하기","Buy"],["#buyM","휴대폰 카메라로 찍으면 구매 페이지가 열려요","Scan with your phone camera to open the shop page"],["#buyN","이 아이패드에는 아무 정보도 남지 않아요","Nothing is saved on this iPad"],["#buyX","닫기","Close"]];
 function applyLang(){document.documentElement.lang=LANG;document.title=L_("처음 숨 쉰 날의 바람","The Wind of Your First Breath");
   STATIC.forEach(([q,ko,en])=>document.querySelectorAll(q).forEach(e=>e.textContent=L_(ko,en)));

@@ -62,6 +62,19 @@
   #art .btn{margin-top:22px}
   @media (orientation:portrait){.endrow{flex-direction:column;gap:22px}#end #result.withArt{max-height:40vh;max-width:88vw}#art{width:min(420px,80vw)}#end #artImg{max-height:26vh}}
   #buyQ{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;text-align:center}
+  #more{margin-top:18px}
+  #guaQ{position:fixed;inset:0;z-index:20;background:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;justify-content:center;text-align:center}
+  #guaQ .gbox{width:min(560px,88vw);margin:auto;padding:56px 0 48px;display:flex;flex-direction:column;align-items:center}
+  #guaQ .gbars{display:flex;flex-direction:column;gap:9px;width:84px;margin-bottom:26px}
+  #guaQ .gbars i{display:flex;justify-content:space-between;height:9px}#guaQ .gbars i.y,#guaQ .gbars i.n s{background:#f2f2f0}#guaQ .gbars i.n s{width:42%}
+  #guaQ .glab{font-size:11px;letter-spacing:.24em;color:#8a8a8a}
+  #guaQ h2{font-size:clamp(34px,5vw,48px);font-weight:400;margin-top:10px;letter-spacing:.04em}
+  #guaQ .gtitle{font-size:clamp(17px,2vw,20px);color:#bdbdbd;margin-top:8px}
+  #guaQ .gsec{margin-top:34px;width:100%}#guaQ .gsec p{margin-top:10px;font-size:clamp(16px,1.9vw,19px);line-height:1.85;color:#e6e6e4;word-break:keep-all}
+  #gDet h4{font:400 clamp(19px,2.3vw,23px) "Noto Serif KR",serif;color:#f2f2f0;margin-top:12px;word-break:keep-all}
+  #gDet blockquote{margin:16px auto 0;padding:10px 0 10px 14px;border-left:1px solid #555;text-align:left;font:400 clamp(14px,1.6vw,16px)/1.75 "Noto Serif KR",serif;color:#a8a8a8;word-break:keep-all}
+  #gDet p{text-align:left}#gDet p.last{text-align:center;font-weight:700;color:#f2f2f0;margin-top:22px}
+  #guaQ .note{margin-top:38px}#guaQ .btn{margin-top:22px}
   #buyQ .qbox{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px}
   #qrC{position:static;width:min(340px,70vw);height:auto;image-rendering:pixelated}
   #buyM{font-size:clamp(19px,2.4vw,26px);margin-top:12px}
@@ -174,13 +187,21 @@
   <div class="endrow"><img id="result" alt="바람이 별이 된 카드">
     <div id="art" class="hidden"><div class="lab mono" id="artK">이 괘의 그림</div><img id="artImg" alt=""><h3 class="serif" id="artT"></h3><p class="mono" id="artS"></p><p class="serif" id="artP"></p><button class="btn" id="buy">구매하기</button></div></div>
   <div class="row"><a class="btn" id="save" download="처음숨쉰날의바람.png">이미지 저장</a><button class="btn ghost" id="again">처음으로</button></div>
+  <button class="link" id="more">이 괘 자세히 보기</button>
 </div>
 
+<div id="guaQ" class="hidden"><div class="gbox"><div class="gbars" id="gBars"></div><div class="mono glab" id="gNo"></div><h2 class="serif" id="gName"></h2><p class="serif gtitle" id="gTitle"></p>
+  <div class="gsec"><div class="mono glab" id="gShapeL">괘의 모양</div><p class="serif" id="gShape"></p></div>
+  <div class="gsec" id="gDetW"><div class="mono glab" id="gDetL">이 괘의 이야기</div><div id="gDet"></div></div>
+  <div class="gsec"><div class="mono glab" id="gDoL">오늘 해 볼 한 가지</div><p class="serif" id="gDo"></p></div>
+  <div class="gsec"><div class="mono glab" id="gQL">나에게 묻기</div><p class="serif" id="gQ"></p></div>
+  <p class="note" id="gNote">괘는 점괘가 아닌 상징입니다</p><button class="btn ghost" id="guaX">닫기</button></div></div>
 <div id="buyQ" class="hidden"><div class="qbox"><canvas id="qrC"></canvas><p class="serif" id="buyM">휴대폰 카메라로 찍으면 구매 페이지가 열려요</p><p class="note" id="buyN">이 아이패드에는 아무 정보도 남지 않아요</p><button class="btn ghost" id="buyX">닫기</button></div></div>
 
 <script src="qrcode.js"></script>
 <script src="artworks.js"></script>
 <script src="data.js"></script>
+<script src="essays.js"></script>
 <script src="app.js"></script>
 <script src="admin.js"></script>
 <script>
