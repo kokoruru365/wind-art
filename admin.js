@@ -24,7 +24,7 @@ const el=document.createElement("div");el.id="adm";el.innerHTML=`<div class="in"
 <p>2분: 태어난 시각을 묻지 않고, 설명은 짧게, 하루 바람 8초, 두 날 비교 5초, 숨은 마이크로 바로 시작, 숨이 없으면 15초 뒤 저절로 채움, 별이 되는 장면 12초, 카드 30초.<br>학회처럼 사람이 많고 머무는 시간이 짧은 곳에서 쓰세요. 흐름과 내용은 같습니다.</p></div>
 <h2>현장</h2><div class="box">
 <label><span>기본 언어</span><select id="avLang" style="flex:1;background:#111;color:#fff;border:1px solid #444;padding:8px;font-size:14px"><option value="">마지막 관객이 고른 언어 그대로</option><option value="ko">한국어 · 관객마다 한국어로 시작</option><option value="en">English · 관객마다 영어로 시작</option></select></label>
-<label><span>숨 쉬는 방법</span><select id="avIn" style="flex:1;background:#111;color:#fff;border:1px solid #444;padding:8px;font-size:14px"><option value="auto">보통 · 숨구멍 센서 → 마이크 → 화면 누르기</option><option value="quiet">시끄러운 곳 · 마이크를 쓰지 않음 (숨구멍 센서 또는 화면 누르기)</option></select></label>
+<label><span>숨 쉬는 방법</span><select id="avIn" style="flex:1;background:#111;color:#fff;border:1px solid #444;padding:8px;font-size:14px"><option value="touch">화면 누르기만 (지금 쓰는 방법)</option><option value="auto">보통 · 숨구멍 센서 → 마이크 → 화면 누르기</option><option value="quiet">시끄러운 곳 · 마이크를 쓰지 않음 (숨구멍 센서 또는 화면 누르기)</option></select></label>
 <p>학회처럼 외국 관객이 많으면 기본 언어를 English로 두세요. 관객이 EN 버튼으로 바꿔도, 다음 관객은 다시 기본 언어로 시작합니다.<br>
 사람 소리가 커서 마이크가 숨을 잘못 들으면 "시끄러운 곳"을 고르세요. 숨구멍 센서를 꽂아 두면 센서로, 없으면 화면을 누르는 동안이 숨이 됩니다.<br>
 여러 사람이 숨을 쉬므로 숨구멍에는 일회용 빨대나 종이 마우스피스를 끼워 관객마다 바꿔 주세요.</p></div>
@@ -88,7 +88,7 @@ let shopCount=null;
 function countShop(){shopCount=0;let done=0;$$("asC").textContent="사진을 세는 중…";
   for(let n=1;n<=64;n++){const im=new Image();im.onload=()=>{shopCount++;end();};im.onerror=end;im.src="paintings/"+String(n).padStart(2,"0")+".jpg";}
   function end(){if(++done===64)$$("asC").innerHTML=`사진이 있는 괘: ${shopCount} / 64<br><span id="asU"></span>`,fillShop();}}
-function fill(){fillLen();$$("avLang").value=CFG.lang||"";$$("avIn").value=CFG.breathIn||"auto";fillFan();fillShop();if(shopCount===null)countShop();$$("amSth").value=CFG.sth;$$("amSv").textContent=(+CFG.sth).toFixed(1)+" m/s";$$("amGain").value=CFG.gain;$$("amTh").value=CFG.th;$$("amGv").textContent=CFG.gain;$$("amTv").textContent=(+CFG.th).toFixed(1);
+function fill(){fillLen();$$("avLang").value=CFG.lang||"";$$("avIn").value=CFG.breathIn||"touch";fillFan();fillShop();if(shopCount===null)countShop();$$("amSth").value=CFG.sth;$$("amSv").textContent=(+CFG.sth).toFixed(1)+" m/s";$$("amGain").value=CFG.gain;$$("amTh").value=CFG.th;$$("amGv").textContent=CFG.gain;$$("amTv").textContent=(+CFG.th).toFixed(1);
   $$("axTitle").value=CFG.title;$$("axPlace").value=CFG.place;$$("axArtist").value=CFG.artist;
   const ts=STARS.map(s=>s.t).filter(Boolean);$$("axN").textContent=`지금까지 ${STARS.length}개의 숨이 별이 되었습니다`+(ts.length?` · ${fmt(Math.min(...ts))} ~ ${fmt(Math.max(...ts))}`:"");}
 const fmt=t=>{const d=new Date(t);return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`;};

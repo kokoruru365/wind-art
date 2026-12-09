@@ -400,12 +400,12 @@ function intro1(){go("say1");const d=new Date(B.date+"T00:00:00");
 // 2분 모드: 숨 쉬는 방법을 고르지 않고 바로 시작 (센서 → 마이크 → 안 되면 화면 누르기)
 // 마이크를 열지 못하면(권한 거절·마이크 없음) 화면 누르기로 바뀌고, 숨 화면 아래에 그 사실을 한 줄로 알림
 let MICFAIL=false;
-async function breathNow(){if(S!=="say2")return;if(pollSensor())mode="sensor";else if(CFG.breathIn==="quiet")mode="touch";else{const ok=analyser?true:await useMic().catch(()=>false);mode=ok?"mic":"touch";MICFAIL=!ok;}if(S==="say2")go("breath");}
+async function breathNow(){if(S!=="say2")return;if(TOUCH_ONLY()){mode="touch";MICFAIL=false;go("breath");return;}if(pollSensor())mode="sensor";else if(CFG.breathIn==="quiet")mode="touch";else{const ok=analyser?true:await useMic().catch(()=>false);mode=ok?"mic":"touch";MICFAIL=!ok;}if(S==="say2")go("breath");}
 function intro2(){go("say2");
   if(SHORT()){say("",L_("여섯 번, 숨을 내쉬세요","Breathe out six times"),L_("끝까지 닿으면 이어진 줄, 중간에 멈추면 끊긴 줄","Reach the end for an unbroken line; stop midway for a broken one"),[],2500,breathNow);return;}
   say("",L_("여섯 번, 숨을 내쉬세요","Breathe out six times"),L_("숨이 바람을 밀어내며 줄을 새깁니다.<br>줄 끝까지 닿으면 이어진 줄, 중간에 멈추면 끊긴 줄이 돼요.","Your breath pushes the wind aside and carves a line.<br>Reach the end and it stays unbroken; stop midway and it breaks."),
-    [...(pollSensor()?[{t:L_("숨구멍에 숨 쉬기","Breathe into the breath hole"),fn:()=>{mode="sensor";go("breath");}}]:[]),...(CFG.breathIn==="quiet"?[]:[{t:L_("마이크로 숨 쉬기","Breathe into the microphone"),fn:async()=>{const ok=analyser?true:await useMic();if(ok)mode="mic";else{mode="touch";}MICFAIL=!ok;go("breath");}}]),{t:L_("화면을 눌러서","Press the screen"),ghost:true,fn:()=>{mode="touch";go("breath");}}],
-    30000,()=>{mode=pollSensor()?"sensor":analyser&&CFG.breathIn!=="quiet"?"mic":"touch";go("breath");});}
+    TOUCH_ONLY()?[{t:L_("화면을 눌러서","Press the screen"),fn:()=>{mode="touch";go("breath");}}]:[...(pollSensor()?[{t:L_("숨구멍에 숨 쉬기","Breathe into the breath hole"),fn:()=>{mode="sensor";go("breath");}}]:[]),...(CFG.breathIn==="quiet"?[]:[{t:L_("마이크로 숨 쉬기","Breathe into the microphone"),fn:async()=>{const ok=analyser?true:await useMic();if(ok)mode="mic";else{mode="touch";}MICFAIL=!ok;go("breath");}}]),{t:L_("화면을 눌러서","Press the screen"),ghost:true,fn:()=>{mode="touch";go("breath");}}],
+    30000,()=>{mode=TOUCH_ONLY()?"touch":pollSensor()?"sensor":analyser&&CFG.breathIn!=="quiet"?"mic":"touch";go("breath");});}
 
 // ── 바람으로 된 괘
 let HEXC=null;
@@ -682,7 +682,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S!=="star
       // 행성 화면에서는 같은 자리(위 가운데)에 "다녀간 숨 N": 행성이 앞사람들의 숨이라는 것을 처음부터 알게 함
       {const na=IDLEP==="empty"&&STARS.length?IDA*(1-PLA):0;if(na>.02){const k=clamp(K,.8,1.3);g.save();g.globalAlpha=na;g.font=`${12*k}px ${SANS}`;g.fillStyle="#9a9a9a";g.shadowColor="#000";g.shadowBlur=10*k;g.textAlign="center";g.textBaseline="top";g.fillText(L_(`다녀간 숨 ${STARS.length}`,`Breaths left here · ${STARS.length}`),W/2,30*k);g.restore();}}
       if(IDLEP==="welcome"&&now-idleSeen>25000){IDLEP="empty";emptyT=now;idleCycle();}
-      if((analyser&&CFG.breathIn!=="quiet")||pollSensor()){const lv=level();det+=(lv-det)*.2;if(det>.35)idleWake();}
+      if(!TOUCH_ONLY()&&((analyser&&CFG.breathIn!=="quiet")||pollSensor())){const lv=level();det+=(lv-det)*.2;if(det>.35)idleWake();}
       if(IDLEP==="welcome"&&WAUTO&&now>=WAUTO){WAUTO=0;startFlow();}}
     windSound(S==="idle"?.05:S==="ask"?.08+Math.min(.18,rv*.006):.08,S==="ask"?320+Math.min(900,rv*25):320);
     if(S!=="idle"&&now-lastAct>90000)go("idle");

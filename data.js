@@ -252,7 +252,7 @@ async function loadToday(pl){const lat=+pl.lat,lon=+pl.lon,isoOf=d=>`${d.getFull
 // 괘의 줄: 양은 길게 한 번, 음은 짧게 두 번 · 빈자리가 닫힐 때 고요 · 별: 여섯 줄의 소리가 함께
 let ac=null,master=null,windGain=null,windFilt=null,soundOn=true,rev=null,lowG=null,breathG=null,breathF=null,droneG=null;
 let CONV=null;
-const BUILD="fb-ipad-56";   // 관리 화면에 보이는 버전 (sw.js의 V와 같게)
+const BUILD="fb-ipad-57";   // 관리 화면에 보이는 버전 (sw.js의 V와 같게)
 function initAudio(){
   if(ac)return;try{const AC=window.AudioContext||window.webkitAudioContext;try{ac=new AC({latencyHint:"playback"});}catch(e2){ac=new AC();};}catch(e){return;}
   buildAudio();}
@@ -330,8 +330,11 @@ function starSound(bits){const y=(bits||"").split("").filter(b=>b==="1").length,
   bowl(f,.2,0);bowl(f*1.5,.06,2.6);}
 
 // ── 전시 담당자 설정 (마이크 감도 등)
-let CFG={short:false,shop:false,fan:false,fanBand:"high",fanVol:.3,fanIdle:.15,fanBack:true,lang:"",breathIn:"auto",gain:28,th:1.6,sth:.5,sspan:1.5,title:"처음 숨 쉰 날의 바람",place:"스타필드 하남 작은미술관",artist:"적현 이지연"},lastR=0;
+let CFG={short:false,shop:false,fan:false,fanBand:"high",fanVol:.3,fanIdle:.15,fanBack:true,lang:"",breathIn:"touch",inV:2,gain:28,th:1.6,sth:.5,sspan:1.5,title:"처음 숨 쉰 날의 바람",place:"스타필드 하남 작은미술관",artist:"적현 이지연"},lastR=0;
 try{Object.assign(CFG,JSON.parse(localStorage.getItem("fb2_cfg")||"{}"));}catch(e){}
+// 2026-12-09: 숨은 화면 누르기만 쓰기로 함. 예전에 저장된 설정(보통·시끄러운 곳)도 한 번 화면 누르기로 바꿈
+if(CFG.inV!==2){CFG.breathIn="touch";CFG.inV=2;try{localStorage.setItem("fb2_cfg",JSON.stringify(CFG));}catch(e){}}
+const TOUCH_ONLY=()=>CFG.breathIn==="touch";
 function saveCfg(){try{localStorage.setItem("fb2_cfg",JSON.stringify(CFG));}catch(e){}}
 // ── 숨
 let mode="",touching=false,analyser=null,abuf=null,noise=.01,smooth=0,det=0,inB=false,bStart=0;
